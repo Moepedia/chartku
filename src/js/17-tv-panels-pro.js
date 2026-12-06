@@ -21,31 +21,74 @@
     if (t === "notes") renderNotes();
   };
 
-  /* ---------- 1. DOM (Depth of Market / Order Book) ---------- */
-  function renderDOM() {
+  /* ---------- 1. REAL-TIME DOM (Depth of Market / L2 Order Book via Binance WS / Coinbase REST) ---------- */
+  var domWs = null, domWsSym = "", domData = null;
+  function closeDomWs() {
+    if (domWs) { try { domWs.close(); } catch (e) {} domWs = null; domWsSym = ""; }
+  }
+  function paintDomLadder(bids, asks, srcName) {
     var el = $("#domBody"); if (!el || S.tab !== "dom") return;
     $("#domSym").textContent = S.sym.id;
-    var p = curPrice(); if (!isFinite(p) || p <= 0) return;
-    var d = S.sym.dec, step = Math.pow(10, -Math.min(d, 2)) * (p > 1000 ? 0.5 : p > 50 ? 0.1 : 0.01);
-    if (step <= 0) step = p * 0.0002;
-    var r = rng(hash(S.sym.id + Math.floor(Date.now() / 3000)));
-    var rows = [], i;
-    for (i = 6; i >= -6; i--) {
-      var px = p + i * step, isAsk = i > 0, isMid = i === 0;
-      var sz = isMid ? 0 : Math.round((5 + r() * 95) * (Math.abs(i) === 1 ? 0.7 : 1.1));
-      rows.push({ px: px, isAsk: isAsk, isMid: isMid, sz: sz });
-    }
-    var h = "<div class='dom-wrap'><div class='dom-hdr'><span>Bid Size</span><span style='text-align:center'>Harga</span><span style='text-align:right'>Ask Size</span></div>";
-    rows.forEach(function (rw) {
-      var pct = Math.min(100, rw.sz);
-      h += "<div class='dom-row" + (rw.isMid ? " mid" : "") + "'>" +
-        "<div class='dom-cell bid' data-dom='buy' data-px='" + rw.px + "' title='Klik untuk Buy Limit @ " + fmt(rw.px, d) + "'>" + (!rw.isAsk && !rw.isMid ? "<span class='dom-bar' style='width:" + pct + "%'></span>" + rw.sz : "") + "</div>" +
-        "<div class='dom-px'>" + fmt(rw.px, d) + "</div>" +
-        "<div class='dom-cell ask' data-dom='sell' data-px='" + rw.px + "' title='Klik untuk Sell Limit @ " + fmt(rw.px, d) + "'>" + (rw.isAsk ? "<span class='dom-bar' style='width:" + pct + "%'></span>" + rw.sz : "") + "</div>" +
-        "</div>";
+    var d = S.sym.dec;
+    var topAsks = asks.slice(0, 7).reverse();
+    var topBids = bids.slice(0, 7);
+    var maxSz = 1e-9;
+    topAsks.concat(topBids).forEach(function (r) { if (r[1] > maxSz) maxSz = r[1]; });
+    var h = "<div class='dom-wrap'><div style='display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);padding:0 4px 6px'><span>Live L2 Order Book</span><span style='color:var(--up)'>\u25CF " + esc(srcName) + "</span></div>" +
+      "<div class='dom-hdr'><span>Bid Size</span><span style='text-align:center'>Harga</span><span style='text-align:right'>Ask Size</span></div>";
+    topAsks.forEach(function (a) {
+      var pct = Math.min(100, (a[1] / maxSz) * 100);
+      h += "<div class='dom-row'><div class='dom-cell bid' data-dom='buy' data-px='" + a[0] + "'></div><div class='dom-px down'>" + fmt(a[0], d) + "</div><div class='dom-cell ask' data-dom='sell' data-px='" + a[0] + "' title='Sell Limit @ " + fmt(a[0], d) + "'><span class='dom-bar' style='width:" + pct.toFixed(1) + "%'></span>" + (a[1] < 10 ? a[1].toFixed(3) : fmt(a[1], 1)) + "</div></div>";
     });
-    h += "<small style='display:block;color:var(--muted);padding-top:8px;font-size:11px'>Klik sisi Bid untuk pasang <b>Buy Limit</b> atau sisi Ask untuk <b>Sell Limit</b>.</small></div>";
+    if (topAsks.length && topBids.length) {
+      var spr = topAsks[topAsks.length - 1][0] - topBids[0][0];
+      h += "<div class='dom-row mid'><div class='dom-cell' style='font-size:10.5px;color:var(--muted)'>Spread</div><div class='dom-px'>" + fmt(Math.max(0, spr), d) + "</div><div class='dom-cell'></div></div>";
+    }
+    topBids.forEach(function (b) {
+      var pct = Math.min(100, (b[1] / maxSz) * 100);
+      h += "<div class='dom-row'><div class='dom-cell bid' data-dom='buy' data-px='" + b[0] + "' title='Buy Limit @ " + fmt(b[0], d) + "'><span class='dom-bar' style='width:" + pct.toFixed(1) + "%'></span>" + (b[1] < 10 ? b[1].toFixed(3) : fmt(b[1], 1)) + "</div><div class='dom-px up'>" + fmt(b[0], d) + "</div><div class='dom-cell ask' data-dom='sell' data-px='" + b[0] + "'></div></div>";
+    });
+    h += "<small style='display:block;color:var(--muted);padding-top:8px;font-size:11px'>Data L2 live. Klik Bid untuk <b>Buy Limit</b> atau Ask untuk <b>Sell Limit</b>.</small></div>";
     el.innerHTML = h;
+  }
+  function renderDOM() {
+    var el = $("#domBody"); if (!el || S.tab !== "dom") { closeDomWs(); return; }
+    $("#domSym").textContent = S.sym.id;
+    if (S.sym.b) {
+      var bSym = S.sym.b.toLowerCase();
+      if (domWsSym !== bSym) {
+        closeDomWs(); domWsSym = bSym;
+        el.innerHTML = "<div class='empty'>Menghubungkan Order Book live Binance (" + esc(S.sym.b) + ")...</div>";
+        fetch("https://api.binance.com/api/v3/depth?symbol=" + S.sym.b + "&limit=10").then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.bids && j.asks && S.sym.b && S.sym.b.toLowerCase() === bSym) {
+            paintDomLadder(j.bids.map(function (x) { return [+x[0], +x[1]]; }), j.asks.map(function (x) { return [+x[0], +x[1]]; }), "Binance L2");
+          }
+        }).catch(function () {});
+        try {
+          domWs = new WebSocket("wss://stream.binance.com:9443/ws/" + bSym + "@depth10@100ms");
+          domWs.onmessage = function (ev) {
+            if (S.tab !== "dom") { closeDomWs(); return; }
+            try {
+              var d0 = JSON.parse(ev.data);
+              if (d0 && d0.bids && d0.asks) {
+                paintDomLadder(d0.bids.map(function (x) { return [+x[0], +x[1]]; }), d0.asks.map(function (x) { return [+x[0], +x[1]]; }), "Binance WS 100ms");
+              }
+            } catch (er) {}
+          };
+        } catch (er) {}
+      }
+      return;
+    }
+    closeDomWs();
+    var p = curPrice(), d = S.sym.dec;
+    if (!isFinite(p) || p <= 0) { el.innerHTML = "<div class='empty'>Menunggu kuotasi live...</div>"; return; }
+    var bid = p * (1 - SPREAD), ask = p * (1 + SPREAD);
+    el.innerHTML = "<div class='dom-wrap'>" +
+      "<div style='font-size:11px;color:var(--muted);padding:0 4px 8px'>L2 Order Book publik bursa tidak tersedia untuk " + esc(S.sym.cat) + ". Menampilkan kuotasi Bid/Ask live:</div>" +
+      "<div class='dom-row'><div class='dom-cell bid' data-dom='buy' data-px='" + bid + "'>Bid Live</div><div class='dom-px up'>" + fmt(bid, d) + "</div><div class='dom-cell'></div></div>" +
+      "<div class='dom-row mid'><div class='dom-cell' style='font-size:10.5px;color:var(--muted)'>Spread</div><div class='dom-px'>" + fmt(ask - bid, d) + "</div><div class='dom-cell'></div></div>" +
+      "<div class='dom-row'><div class='dom-cell'></div><div class='dom-px down'>" + fmt(ask, d) + "</div><div class='dom-cell ask' data-dom='sell' data-px='" + ask + "'>Ask Live</div></div>" +
+      "<small style='display:block;color:var(--muted);padding-top:8px;font-size:11px'>Klik Bid/Ask di atas untuk pasang Limit Order.</small></div>";
   }
   if ($("#domBody")) {
     $("#domBody").addEventListener("click", function (e) {
@@ -54,43 +97,44 @@
       if (isFinite(px) && window.placePendingOrder) window.placePendingOrder(c.dataset.dom, "limit", px);
     });
   }
-  setInterval(function () { if (!document.hidden && S.tab === "dom") renderDOM(); }, 2500);
 
-  /* ---------- 2. Market News & Headlines ---------- */
-  var NEWS_POOL = {
-    Metals: [
-      ["Reuters", "Harga emas spot menguat di tengah ekspektasi penurunan suku bunga acuan global"],
-      ["FXStreet", "XAU/USD mempertahankan momentum di atas level support teknikal utama"],
-      ["Bloomberg", "Permintaan bank sentral terhadap cadangan emas fisik mencatat rekor kuartalan"],
-      ["TradingView News", "Analisis rasio Emas/Perak: volatilitas logam mulia meningkat menjelang rilis CPI"]
-    ],
-    Forex: [
-      ["FXStreet", "Indeks Dolar AS (DXY) berkonsolidasi menjelang pidato pejabat bank sentral"],
-      ["Reuters", "Pasangan mata uang mayor bergerak dalam rentang ketat menanti data tenaga kerja"],
-      ["Bloomberg", "Arus modal institusional memicu fluktuasi likuiditas pada sesi London dan New York"],
-      ["TradingView News", "Prospek teknikal mingguan untuk EUR/USD, GBP/USD, dan USD/JPY"]
-    ],
-    Crypto: [
-      ["CoinDesk", "Arus masuk ETF kripto spot kembali positif sepanjang sesi perdagangan pekan ini"],
-      ["TradingView News", "Volume derivatif Bitcoin dan altcoin utama melonjak di bursa global"],
-      ["Reuters", "Likuiditas pasar aset digital meningkat seiring adopsi institusional"],
-      ["Bloomberg", "Analisis on-chain menunjukkan akumulasi jangka panjang pada level support kunci"]
-    ],
-    Stocks: [
-      ["Bloomberg", "Saham teknologi berkapitalisasi besar memimpin penguatan indeks Wall Street"],
-      ["Reuters", "Laporan laba kuartalan emiten melampaui konsensus analis pasar"],
-      ["TradingView News", "Rotasi sektor berlanjut menjelang musim rilis laporan keuangan berikutnya"],
-      ["CNBC", "Imbal hasil obligasi AS memengaruhi valuasi saham pertumbuhan pekan ini"]
-    ]
-  };
+  /* ---------- 2. REAL-TIME Market News & Headlines (Live API, Zero Hardcoded News) ---------- */
+  var newsCache = { t: 0, sym: "", items: [] };
+  function timeAgo(ts) {
+    var m = Math.max(1, Math.round((Date.now() / 1000 - ts) / 60));
+    return m < 60 ? m + " menit lalu" : m < 1440 ? Math.round(m / 60) + " jam lalu" : Math.round(m / 1440) + " hari lalu";
+  }
+  function paintNews(items) {
+    var ul = $("#newsList"); if (!ul || S.tab !== "news") return;
+    if (!items || !items.length) { ul.innerHTML = "<li class='empty'>Belum ada berita live tersedia saat ini.</li>"; return; }
+    ul.innerHTML = items.slice(0, 12).map(function (n) {
+      return "<li class='news-item'><a href='" + esc(n.url) + "' target='_blank' rel='noopener' style='text-decoration:none;color:inherit;display:block'><div class='nm-meta'><span>" + esc(n.src) + "</span><span>" + timeAgo(n.t) + "</span></div><div class='nm-ttl'>" + esc(n.title) + "</div></a></li>";
+    }).join("");
+  }
   function renderNews() {
     var ul = $("#newsList"); if (!ul || S.tab !== "news") return;
     $("#newsSym").textContent = S.sym.id;
-    var list = NEWS_POOL[S.sym.cat] || NEWS_POOL.Metals;
-    var mins = [8, 27, 54, 118];
-    ul.innerHTML = list.map(function (n, i) {
-      return "<li class='news-item'><div class='nm-meta'><span>" + n[0] + "</span><span>" + mins[i] + " menit lalu</span></div><div class='nm-ttl'>" + n[1] + "</div></li>";
-    }).join("");
+    if (newsCache.sym === S.sym.id && Date.now() - newsCache.t < 60000 && newsCache.items.length) { paintNews(newsCache.items); return; }
+    ul.innerHTML = "<li class='empty'>Memuat berita pasar live...</li>";
+    var rssList = S.sym.cat === "Crypto"
+      ? ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/"]
+      : ["https://www.investing.com/rss/news.rss", "https://feeds.finance.yahoo.com/rss/2.0/headline?s=" + encodeURIComponent(S.sym.y || "GC=F")];
+    function tryRss(idx) {
+      if (idx >= rssList.length) { ul.innerHTML = "<li class='empty'>Berita live sedang tidak tersedia.</li>"; return; }
+      fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssList[idx]))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || j.status !== "ok" || !j.items || !j.items.length) { tryRss(idx + 1); return; }
+          var src = (j.feed && j.feed.title) ? j.feed.title.split(" - ")[0].slice(0, 26) : "Market News";
+          var arr = j.items.map(function (x) {
+            var ts = x.pubDate ? Math.floor(new Date(x.pubDate.replace(" ", "T") + "Z").getTime() / 1000) : Math.floor(Date.now() / 1000);
+            return { title: x.title, src: x.author || src, t: isFinite(ts) ? ts : Math.floor(Date.now() / 1000), url: x.link || "#" };
+          });
+          newsCache = { t: Date.now(), sym: S.sym.id, items: arr };
+          paintNews(arr);
+        }).catch(function () { tryRss(idx + 1); });
+    }
+    tryRss(0);
   }
 
   /* ---------- 3. Trade Journal & Notes ---------- */

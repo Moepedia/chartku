@@ -730,6 +730,55 @@ body { font-feature-settings:"tnum" on,"lnum" on; -webkit-font-smoothing:antiali
 .fib-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:4px 10px; width:100%; }
 .fib-lv { display:flex; align-items:center; gap:6px; font-size:12px; }
 
+/* ===== TradingView Mobile App-Grade Responsive Experience (<= 640px) ===== */
+.mob-nav { display:none; }
+@media (max-width:640px) {
+  .shell { height:100dvh; gap:0; background:var(--panel); }
+  .top, .rail, .chartbox, .side, .rrail, .tabsrow { border-radius:0; }
+  /* Clean single-row mobile top bar: Menu, Symbol pill, TF, Chart Type, Indicators, Settings */
+  .top { height:44px; min-height:44px; padding:0 6px; gap:4px; border-bottom:1px solid var(--line); }
+  .top #menuBtn { display:inline-flex !important; }
+  .top #cmpBtn, .top #tplBtn, .top #alBtn, .top #rpBtn, .top #undoBtn, .top #redoBtn,
+  .top #layBtn, .top #saveBtn, .top #qsBtn, .top #fs, .top #shot, .top #pubBtn,
+  .top #topTradeBtn, .top #theme, .top .sepv2, .top #tfs { display:none !important; }
+  .top .btn.sym { height:32px; padding:0 10px 0 6px; font-size:13px; }
+  .top .btn.ic { height:34px; min-width:34px; padding:0 7px; }
+  /* Spacious chart: hide static Buy/Sell strip & desktop bottom tabs on mobile */
+  .tv-bs, .tabsrow, .rrail, .scale-gear-dd { display:none !important; }
+  .readout { position:static; padding:4px 8px 2px; font-size:11px; gap:2px 8px; flex-wrap:nowrap; overflow-x:auto; border-bottom:0; }
+  .readout .when { font-size:11.5px; margin-right:4px; }
+  .legendwrap { position:static; padding:0 8px 2px; font-size:10.5px; }
+  /* Compact single-row range + scale bar */
+  .tv-bbar { height:32px; flex-wrap:nowrap; padding:0 4px; gap:2px; border-top:1px solid var(--line); }
+  .tv-bbar #tzClock, .tv-bbar .sepv2, .tv-bbar #resetView, .tv-bbar .feedB { display:none !important; }
+  .tv-bbar .rangebar > button { padding:4px 6px; font-size:11.5px; }
+  .tv-bbar #scales button { padding:4px 6px; font-size:11.5px; }
+  /* Collapsible horizontal drawing rail (opens only when user taps Draw in mobile nav) */
+  .rail { display:none; order:2; width:100%; height:46px; flex-direction:row; align-items:center; padding:0 6px; gap:4px; border-top:1px solid var(--line); background:var(--panel); overflow-x:auto; }
+  .rail.mob-open { display:flex !important; }
+  .rail button { width:40px; height:38px; min-width:40px; }
+  .rail .sepv { width:1px; height:22px; margin:0 3px; }
+  /* Full-screen slide-over panel with guaranteed visible header & close button */
+  .side { position:fixed !important; inset:44px 0 52px 0 !important; width:100% !important; z-index:45; border-left:0; }
+  .side.is-watch .side-hd { display:flex !important; }
+  .side-hd { height:42px; padding:0 10px 0 14px; }
+  .side-hd .btn { width:36px; height:36px; }
+  #p-watch #wl { flex:1 1 56%; }
+  #p-watch #wlDetail { flex:0 0 44%; }
+  /* Bottom drawer (Strategy Tester / Trading Panel / Screener) */
+  .bdrawer { max-height:54dvh; }
+  /* Native TradingView Mobile 5-tab bottom navigation */
+  .mob-nav { display:flex; align-items:stretch; justify-content:space-around; height:calc(50px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); background:var(--panel); border-top:1px solid var(--line); flex:none; z-index:50; }
+  .mob-nav button { flex:1; border:0; background:transparent; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:10px; font-weight:600; padding:4px 2px; }
+  .mob-nav button[aria-pressed="true"] { color:var(--accent); }
+  .mob-nav svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  /* Modals fit mobile cleanly */
+  .modal { padding:0; align-items:end; }
+  .modal .box, .idbox, .sd-box { width:100% !important; max-width:none !important; border-radius:16px 16px 0 0 !important; max-height:84dvh !important; }
+  .sdlg { padding:0; align-items:end; }
+}
+
+
 
 
 

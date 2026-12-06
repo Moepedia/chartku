@@ -126,4 +126,52 @@
       fb0.style.display = hasInd ? "inline-flex" : "none";
     }, 1000);
   }
+
+  /* ---------- 5. TradingView Mobile 5-Tab Bottom Navigation ---------- */
+  var shell = $("#shell");
+  if (shell && !$("#mobNav")) {
+    var mn = document.createElement("nav");
+    mn.id = "mobNav"; mn.className = "mob-nav"; mn.setAttribute("aria-label", "Navigasi mobile");
+    mn.innerHTML =
+      "<button type='button' data-mn='watch' aria-pressed='false'><svg viewBox='0 0 22 22'><path d='M6 4h10a1 1 0 0 1 1 1v13l-6-3.5L5 18V5a1 1 0 0 1 1-1z'/></svg><span>Pantau</span></button>" +
+      "<button type='button' data-mn='chart' aria-pressed='true'><svg viewBox='0 0 22 22'><path d='M7 4v3M7 14v4M5 7h4v7H5zM15 5v3M15 15v3M13 8h4v7h-4z'/></svg><span>Chart</span></button>" +
+      "<button type='button' data-mn='draw' aria-pressed='false'><svg viewBox='0 0 22 22'><path d='M4 17.5l3.5-.8L16.8 7.4a1.8 1.8 0 0 0-2.5-2.5L5 14.2z'/></svg><span>Gambar</span></button>" +
+      "<button type='button' data-mn='trade' aria-pressed='false'><svg viewBox='0 0 22 22'><path d='M4 16.5l5-6 3 3 6-8'/><path d='M14 5.5h4v4'/></svg><span>Trade</span></button>" +
+      "<button type='button' data-mn='more' aria-pressed='false'><svg viewBox='0 0 22 22'><circle cx='5' cy='11' r='1.5'/><circle cx='11' cy='11' r='1.5'/><circle cx='17' cy='11' r='1.5'/></svg><span>Lainnya</span></button>";
+    shell.appendChild(mn);
+    function setMobActive(k) {
+      $$("button[data-mn]", mn).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mn === k)); });
+    }
+    mn.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-mn]"); if (!b) return;
+      var k = b.dataset.mn, w = $("#work"), r = $("#rail");
+      if (k === "watch") {
+        if (r) r.classList.remove("mob-open");
+        if (window.closeBottomDrawer) window.closeBottomDrawer();
+        w.classList.remove("panel-closed"); selectTab("watch"); setMobActive("watch");
+      } else if (k === "chart") {
+        w.classList.add("panel-closed"); syncPanel();
+        if (r) r.classList.remove("mob-open");
+        if (window.closeBottomDrawer) window.closeBottomDrawer();
+        setMobActive("chart"); setTimeout(resize, 0);
+      } else if (k === "draw") {
+        w.classList.add("panel-closed"); syncPanel();
+        if (window.closeBottomDrawer) window.closeBottomDrawer();
+        var on = r ? r.classList.toggle("mob-open") : false;
+        setMobActive(on ? "draw" : "chart"); setTimeout(resize, 0);
+      } else if (k === "trade") {
+        w.classList.add("panel-closed"); syncPanel();
+        if (r) r.classList.remove("mob-open");
+        if (window.openBottomDrawer) window.openBottomDrawer("trade");
+        setMobActive("trade");
+      } else if (k === "more") {
+        if (r) r.classList.remove("mob-open");
+        if (window.closeBottomDrawer) window.closeBottomDrawer();
+        w.classList.remove("panel-closed"); selectTab("dom"); setMobActive("more");
+      }
+    });
+    if ($("#sideClose")) {
+      $("#sideClose").addEventListener("click", function () { if (window.innerWidth <= 640) setMobActive("chart"); });
+    }
+  }
 })();
