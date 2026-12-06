@@ -24,7 +24,7 @@ function getJSON(url, proxy) {
       var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
       return fetch(px ? px + encodeURIComponent(url) : url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
         clearTimeout(to);
-        if (px && r.status === 404) proxyDead = true;
+        if (px && r.status === 404 && !r.headers.get("x-chartku-proxy") && (r.headers.get("content-type") || "").indexOf("json") < 0) proxyDead = true;
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       }, function (err) {

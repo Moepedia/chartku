@@ -14,6 +14,7 @@ module.exports = async (req, res) => {
     const b = Buffer.from(await r.arrayBuffer());
     if (b.length > 5e6) return res.status(502).json({ error: "respons terlalu besar" });
     res.setHeader("Content-Type", r.headers.get("content-type") || "application/json");
+    res.setHeader("X-ChartKu-Proxy", "1");
     res.setHeader("Cache-Control", "public, s-maxage=5, stale-while-revalidate=30");
     res.status(r.status).send(b);
   } catch { res.status(502).json({ error: "gagal mengambil data" }); }

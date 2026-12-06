@@ -4,8 +4,8 @@ var $$ = function (s, r) { return Array.prototype.slice.call((r || document).que
 
 /* ---------- symbols, timeframes ---------- */
 var SYMS = [
-  { id: "XAUUSD", label: "XAU/USD", name: "Gold spot / U.S. dollar", unit: "USD per troy ounce", cat: "Metals", base: 4012.35, dec: 2, vol: 0.009, lot: 1, y: "XAUUSD=X", y2: "GC=F", b: "PAXGUSDT" },
-  { id: "XAGUSD", label: "XAG/USD", name: "Silver spot / U.S. dollar", unit: "USD per troy ounce", cat: "Metals", base: 48.215, dec: 3, vol: 0.015, lot: 50, y: "XAGUSD=X", y2: "SI=F" },
+  { id: "XAUUSD", label: "XAU/USD", name: "Gold spot / U.S. dollar", unit: "USD per troy ounce", cat: "Metals", base: 4012.35, dec: 2, vol: 0.009, lot: 1, y: "GC=F", y2: "XAUUSD=X", b: "PAXGUSDT" },
+  { id: "XAGUSD", label: "XAG/USD", name: "Silver spot / U.S. dollar", unit: "USD per troy ounce", cat: "Metals", base: 48.215, dec: 3, vol: 0.015, lot: 50, y: "SI=F", y2: "XAGUSD=X" },
   { id: "EURUSD", label: "EUR/USD", name: "Euro / U.S. dollar", unit: "USD per euro", cat: "Forex", base: 1.0852, dec: 4, vol: 0.0048, lot: 10000, y: "EURUSD=X" },
   { id: "GBPUSD", label: "GBP/USD", name: "British pound / U.S. dollar", unit: "USD per pound", cat: "Forex", base: 1.2934, dec: 4, vol: 0.005, lot: 10000, y: "GBPUSD=X" },
   { id: "USDJPY", label: "USD/JPY", name: "U.S. dollar / Japanese yen", unit: "JPY per dollar", cat: "Forex", base: 150.42, dec: 3, vol: 0.0062, lot: 10000, y: "JPY=X" },

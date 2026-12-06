@@ -20,7 +20,7 @@ http.createServer(async (req, res) => {
     try {
       const r = await fetch(target, { signal: ctl.signal, redirect: "error", headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" } });
       const buf = Buffer.from(await r.arrayBuffer());
-      res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "public, max-age=5" });
+      res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "public, max-age=5", "X-ChartKu-Proxy": "1" });
       return res.end(buf);
     } catch {
       res.writeHead(502); return res.end('{"error":"upstream failed"}');
