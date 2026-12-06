@@ -130,14 +130,30 @@ function dlgOpen(o) {
 
 function openDrawing(id) {
   var d = getD(id); if (!d) return; S.sel = id; syncSel(); draw();
-  var orig = JSON.stringify(d), snapped = false, nm = TN[d.type] || DN[d.type] || d.type, pts = ["p1", "p2", "p3"].filter(function (k) { return d[k]; }), fill = d.type === "rect" || d.type === "fib";
+  var orig = JSON.stringify(d), snapped = false, nm = TN[d.type] || DN[d.type] || d.type, pts = ["p1", "p2", "p3"].filter(function (k) { return d[k]; });
+  var isFill = d.type === "rect" || d.type === "fib" || d.type === "ellipse" || d.type === "channel";
+  var isPos = d.type === "long" || d.type === "short";
   dlgOpen({
     title: nm, tab: 0,
     tabs: [
       ["Style", function () {
         var C0 = colors(), sw = PALETTE.map(function (c) { return "<button type='button' class='sw' data-f='c' data-v='" + c + "' aria-label='Color " + c + "' aria-pressed='" + (!d.cx && (d.c || "acc") === c) + "' style='background:var(" + SWATCH[c] + ")'></button>"; }).join("");
         var h = rowH("Color", sw + colH("cx", d.cx || C0[d.c || "acc"])) + rowH("Thickness", btnsH("w", [1, 1.5, 2, 3, 4], d.w || 1.5)) + rowH("Line style", btnsH("ls", [0, 1, 2], d.ls || 0, ["Solid", "Dashed", "Dotted"]));
-        if (fill) h += rowH("Fill opacity", "<input type='range' min='0' max='60' data-f='fo' value='" + Math.round((d.fo != null ? d.fo : 0.13) * 100) + "'>");
+        if (isFill) h += rowH("Background", colH("bg", d.bg || d.cx || C0[d.c || "acc"]) + "<input type='range' min='0' max='70' data-f='fo' value='" + Math.round((d.fo != null ? d.fo : 0.16) * 100) + "'>");
+        if (d.type === "rect") h += rowH("Rectangle", chkH("extL", !!d.extL, "Extend left") + chkH("extR", !!d.extR, "Extend right") + chkH("mid", !!d.mid, "Middle line"));
+        if (d.type === "fib") {
+          var flvs = fibLevelsOf(d);
+          h += rowH("Fib Options", chkH("rev", !!d.rev, "Reverse") + chkH("extL", !!d.extL, "Extend left") + chkH("extR", !!d.extR, "Extend right") + chkH("showPx", d.showPx !== false, "Show prices"));
+          h += rowH("Levels", "<div class='fib-grid'>" + flvs.map(function (lv, idx) {
+            return "<label class='fib-lv'><input type='checkbox' data-f='flvon:" + idx + "'" + (lv.on ? " checked" : "") + "><span>" + lv.v + "</span><input type='color' data-f='flvcol:" + idx + "' value='" + hex(lv.c) + "' style='width:24px;height:18px;margin-left:auto'></label>";
+          }).join("") + "</div>");
+        }
+        if (isPos) {
+          h += rowH("Position Colors", "<span>Target</span>" + colH("tcol", d.tcol || C0.up) + "<span>Stop</span>" + colH("scol", d.scol || C0.down));
+          h += rowH("Fill opacity", "<input type='range' min='0' max='60' data-f='fo' value='" + Math.round((d.fo != null ? d.fo : 0.2) * 100) + "'>");
+          h += rowH("Account size", "<input type='number' step='1000' min='100' data-f='accSz' value='" + (d.accSz || 100000) + "'>");
+          h += rowH("Risk (%)", "<input type='number' step='0.25' min='0.1' max='50' data-f='riskPct' value='" + (d.riskPct || 1) + "'>");
+        }
         if (LINE_T[d.type]) {
           h += rowH("Left end", selH("ea1", [[0, "Normal"], [1, "Arrow"]], d.ea1 ? 1 : 0)) + rowH("Right end", selH("ea2", [[0, "Normal"], [1, "Arrow"]], d.ea2 ? 1 : 0));
           if (d.type === "trend") h += rowH("Extend", selH("ext", [[0, "Don't extend"], [1, "Left"], [2, "Right"], [3, "Both"]], d.ext || 0));
@@ -148,14 +164,15 @@ function openDrawing(id) {
         return h;
       }],
       ["Text", function () {
-        if (!LINE_T[d.type]) return "<p class='sd-n'>Text tidak tersedia untuk tool ini.</p>";
+        if (!TEXT_OK[d.type]) return "<p class='sd-n'>Text tidak tersedia untuk tool ini.</p>";
         var C1 = colors();
-        return rowH("Text", "<input type='text' maxlength='80' data-f='lt' value='" + esc(d.lt || "") + "' placeholder='Add text'>") + rowH("Font size", selH("lfs", [8, 10, 12, 14, 16, 20, 24].map(function (n) { return [n, n]; }), d.lfs || 12)) +
+        return rowH("Text", "<input type='text' maxlength='80' data-f='lt' value='" + esc(d.lt || "") + "' placeholder='Tambahkan label teks...'>") + rowH("Font size", selH("lfs", [8, 10, 12, 14, 16, 20, 24].map(function (n) { return [n, n]; }), d.lfs || 12)) +
           rowH("Style", chkH("lb", d.lb, "Bold") + chkH("li", d.li, "Italic")) + rowH("Text color", colH("lc", d.lc || d.cx || C1[d.c || "acc"])) +
           rowH("Vertical alignment", selH("lv", [["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], d.lv || "top")) + rowH("Horizontal alignment", selH("lh", [["left", "Left"], ["center", "Center"], ["right", "Right"]], d.lh || "right"));
       }],
       ["Coordinates", function () {
-        return pts.map(function (k, i) { return rowH("Point " + (i + 1) + " price", "<input type='number' step='any' data-f='" + k + ".p' value='" + d[k].p + "'>") + rowH("Point " + (i + 1) + " time", "<input type='datetime-local' data-f='" + k + ".t' value='" + toLocal(d[k].t) + "'>"); }).join("") || "<p class='sd-n'>No coordinates.</p>";
+        var lbls = isPos ? ["Entry", "Profit (Target)", "Stop Loss"] : ["Point 1", "Point 2", "Point 3"];
+        return pts.map(function (k, i) { return rowH(lbls[i] + " price", "<input type='number' step='any' data-f='" + k + ".p' value='" + d[k].p + "'>") + rowH(lbls[i] + " time", "<input type='datetime-local' data-f='" + k + ".t' value='" + toLocal(d[k].t) + "'>"); }).join("") || "<p class='sd-n'>No coordinates.</p>";
       }],
       ["Visibility", function () { return rowH("Display", chkH("hide", d.hide, "Hide this drawing") + chkH("only", !!d.only, "Show only on the " + S.tf.k + " timeframe") + chkH("lock", d.lock, "Lock (no move or resize)")); }]
     ],
@@ -165,10 +182,15 @@ function openDrawing(id) {
       if (f === "tpl") { var tb = $("[data-f=tpl]", DLG); tplMenu(d, tb, function () { syncSel(); draw(); }); return; }
       if (f === "clone") { dlgClose(); snap(); var n = JSON.parse(JSON.stringify(d)); n.id = "d" + Date.now() + Math.floor(Math.random() * 1000); pts.forEach(function (k) { n[k].p *= 1.002; }); S.drawings[S.sym.id].push(n); S.sel = n.id; syncSel(); save(); return; }
       if (!snapped) { snap(); snapped = true; }
-      if (f === "c") { d.c = v; delete d.cx; } else if (f === "cx") d.cx = v; else if (f === "w") d.w = parseFloat(v); else if (f === "ls") d.ls = parseInt(v, 10);
+      if (f === "c") { d.c = v; delete d.cx; } else if (f === "cx") d.cx = v; else if (f === "bg") d.bg = v;
+      else if (f === "tcol" || f === "scol") d[f] = v;
+      else if (f === "accSz" || f === "riskPct") d[f] = parseFloat(v);
+      else if (f === "w") d.w = parseFloat(v); else if (f === "ls") d.ls = parseInt(v, 10);
       else if (f === "fo") d.fo = v / 100; else if (f === "text") d.text = v; else if (f === "fs") d.fs = parseInt(v, 10);
       else if (f === "ea1" || f === "ea2" || f === "ext" || f === "st") d[f] = f === "ea1" || f === "ea2" ? (parseInt(v, 10) === 1) : parseInt(v, 10);
-      else if (f === "mid" || f === "pl" || f === "sa" || f === "lb" || f === "li") d[f] = !!v;
+      else if (f === "mid" || f === "pl" || f === "sa" || f === "lb" || f === "li" || f === "rev" || f === "extL" || f === "extR" || f === "showPx") d[f] = !!v;
+      else if (f.indexOf("flvon:") === 0) { fibLevelsOf(d)[+f.slice(6)].on = !!v; }
+      else if (f.indexOf("flvcol:") === 0) { fibLevelsOf(d)[+f.slice(7)].c = v; }
       else if (f === "lt" || f === "lc" || f === "sp" || f === "lv" || f === "lh") d[f] = v;
       else if (f === "lfs") d.lfs = parseInt(v, 10);
       else if (f === "hide") d.hide = !!v; else if (f === "lock") d.lock = !!v; else if (f === "only") d.only = v ? S.tf.k : null;
@@ -327,7 +349,6 @@ $("#objList").addEventListener("dblclick", function (e) { var b = e.target.close
 setTimeout(function () {
   var sp = $("#setPop"), b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.textContent = "Pengaturan chart\u2026";
   b.addEventListener("click", function () { closeAll(); openChart("Symbol"); }); sp.insertBefore(b, sp.firstChild);
-  var mb = $("#menuBtn"); if (mb) mb.addEventListener("click", function () { openChart("Symbol"); });
 }, 0);
 
 $("#legend").addEventListener("click", function (e) {
@@ -353,14 +374,21 @@ pineMsg("");
 var MC = null, MCK = "aurum.multichart";
 function mcGet() { try { var o = JSON.parse(localStorage.getItem(MCK) || "null"); return o && o.layout ? o : { layout: "1", sync: true }; } catch (e) { return { layout: "1", sync: true }; } }
 function mcSet(o) { try { localStorage.setItem(MCK, JSON.stringify(o)); } catch (e) { /* ignore */ } }
-var LAYOUTS = [["1", "Single chart"], ["2h", "2 charts, side by side"], ["2v", "2 charts, stacked"], ["4", "4 charts"]];
+var LAYOUTS = [["1", "1 chart"], ["2h", "2 chart (berdampingan)"], ["2v", "2 chart (atas-bawah)"], ["3h", "3 chart (kolom)"], ["3v", "3 chart (baris)"], ["3l", "3 chart (1 kiri + 2 kanan)"], ["3t", "3 chart (1 atas + 2 bawah)"], ["4", "4 chart (grid 2x2)"]];
 function layIcon(l) {
-  var r = l === "1" ? "<rect x='2' y='2' width='14' height='14' rx='1.5'/>" : l === "2h" ? "<rect x='2' y='2' width='6.5' height='14' rx='1'/><rect x='9.5' y='2' width='6.5' height='14' rx='1'/>" : l === "2v" ? "<rect x='2' y='2' width='14' height='6.5' rx='1'/><rect x='2' y='9.5' width='14' height='6.5' rx='1'/>" : "<rect x='2' y='2' width='6.5' height='6.5' rx='1'/><rect x='9.5' y='2' width='6.5' height='6.5' rx='1'/><rect x='2' y='9.5' width='6.5' height='6.5' rx='1'/><rect x='9.5' y='9.5' width='6.5' height='6.5' rx='1'/>";
+  var r = l === "1" ? "<rect x='2' y='2' width='14' height='14' rx='1.5'/>"
+    : l === "2h" ? "<rect x='2' y='2' width='6.5' height='14' rx='1'/><rect x='9.5' y='2' width='6.5' height='14' rx='1'/>"
+    : l === "2v" ? "<rect x='2' y='2' width='14' height='6.5' rx='1'/><rect x='2' y='9.5' width='14' height='6.5' rx='1'/>"
+    : l === "3h" ? "<rect x='1.5' y='2' width='4.2' height='14' rx='.8'/><rect x='6.9' y='2' width='4.2' height='14' rx='.8'/><rect x='12.3' y='2' width='4.2' height='14' rx='.8'/>"
+    : l === "3v" ? "<rect x='2' y='1.5' width='14' height='4.2' rx='.8'/><rect x='2' y='6.9' width='14' height='4.2' rx='.8'/><rect x='2' y='12.3' width='14' height='4.2' rx='.8'/>"
+    : l === "3l" ? "<rect x='2' y='2' width='6.5' height='14' rx='1'/><rect x='9.5' y='2' width='6.5' height='6.5' rx='1'/><rect x='9.5' y='9.5' width='6.5' height='6.5' rx='1'/>"
+    : l === "3t" ? "<rect x='2' y='2' width='14' height='6.5' rx='1'/><rect x='2' y='9.5' width='6.5' height='6.5' rx='1'/><rect x='9.5' y='9.5' width='6.5' height='6.5' rx='1'/>"
+    : "<rect x='2' y='2' width='6.5' height='6.5' rx='1'/><rect x='9.5' y='2' width='6.5' height='6.5' rx='1'/><rect x='2' y='9.5' width='6.5' height='6.5' rx='1'/><rect x='9.5' y='9.5' width='6.5' height='6.5' rx='1'/>";
   return "<svg viewBox='0 0 18 18' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.4' aria-hidden='true'>" + r + "</svg>";
 }
 function mcEnter(layout) {
   mcExit(); if (EMBED) return;
-  var n = layout === "4" ? 4 : 2, mc = mcGet(), el = document.createElement("div"), i;
+  var n = layout === "4" ? 4 : layout.charAt(0) === "3" ? 3 : 2, mc = mcGet(), el = document.createElement("div"), i;
   el.className = "mc l" + layout;
   el.innerHTML = "<div class='mc-bar'><span class='brand'><span class='brand-mark' aria-hidden='true'></span>Charts</span><span class='dim'>multi-chart</span><span class='spacer'></span>" +
     "<label style='display:flex;align-items:center;gap:5px;font-size:12px'><input type='checkbox' id='mcSync2'" + (mc.sync ? " checked" : "") + "> Sync symbols</label>" +

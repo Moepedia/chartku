@@ -93,7 +93,7 @@ var S = {
   len: Object.assign({ sma: 20, ema: 50, bb: 20, rsi: 14, stoch: 14, atr: 14, adx: 14, st: 10 }, saved.len || {}), hideD: false,
   cmp: (saved.cmp || []).filter(function (id) { return N_(id); }).slice(0, 3),
   cmpP: (saved.cmpP || []).filter(function (id) { return N_(id); }).slice(0, 4), range: null, cmpT: saved.cmpT || {}, colOv: saved.colOv || {}, magnet: !!saved.magnet, magStr: saved.magStr === "strong" ? "strong" : "weak", curType: ["dot", "arrow", "demo"].indexOf(saved.curType) >= 0 ? saved.curType : "cross", grid: saved.grid !== false, tz: saved.tz || "local",
-  iw: saved.iw || {}, ihide: saved.ihide || {}, sty: Object.assign({ lastLine: true, lw: 2 }, saved.sty || {}), tool: "cursor", gcur: Object.assign({}, saved.gcur || {}), keep: !!saved.keep, emojiCh: saved.emojiCh || "\u2B50",
+  iw: saved.iw || {}, ihide: saved.ihide || {}, sty: Object.assign({ lastLine: true, lw: 2, cd: true, wmt: "hide" }, saved.sty || {}), tool: "cursor", gcur: Object.assign({}, saved.gcur || {}), keep: !!saved.keep, emojiCh: saved.emojiCh || "\u2B50",
   ftf: (saved.ftf || ["1m", "5m", "15m", "1H", "4H", "1D", "1W"]).filter(function (k) { return tfByKey(k); }), barW: 9, off: 6, cx: null, cy: null, yScale: 1, yShift: 0, yMan: false,
   sel: null, pend: null, meas: null,
   invert: !!saved.invert, lockScale: !!saved.lockScale, lockR: null, hilo: saved.hilo !== false, events: saved.events !== false,
@@ -102,7 +102,7 @@ var S = {
   acc: saved.acc || { real: 0, pos: {} }, tab: "watch", pine: saved.pine || null,
   replay: { on: false, idx: 0, playing: false, speed: 1, pick: false, timer: null }
 };
-document.documentElement.setAttribute("data-theme", saved.theme || "dark");
+document.documentElement.setAttribute("data-theme", saved.theme || "light");
 
 var live = {}, ref = {}, spark = {}, ready = {};
 var bars = [], ha = [], cmpData = [], panData = [], ind = {};

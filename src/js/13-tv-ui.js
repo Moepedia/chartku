@@ -349,4 +349,56 @@
   });
 
   syncChartBuySell();
+
+  /* ---------- 10. Top Symbol Pill Icon + Watchlist Header Sync + TradingView Rail Hover Tooltips ---------- */
+  function syncSymBtnIcon() {
+    var sb = $("#symBtn"); if (!sb || typeof symIcon !== "function") return;
+    sb.innerHTML = symIcon(S.sym.id, 17) + "<span>" + esc(S.sym.id) + "</span>";
+  }
+  var origHeader = header;
+  header = function () { origHeader(); syncSymBtnIcon(); };
+  syncSymBtnIcon();
+
+  /* Top Trade pill + Theme pill label sync */
+  if ($("#topTradeBtn")) {
+    $("#topTradeBtn").addEventListener("click", function () {
+      if (window.openBottomDrawer) window.openBottomDrawer("trade");
+      else openPanel("trade");
+    });
+  }
+  function syncThemePill() {
+    var tb = $("#theme"); if (!tb) return;
+    var cur = document.documentElement.getAttribute("data-theme") || "light";
+    tb.textContent = cur === "dark" ? "Light" : "Dark";
+  }
+  if ($("#theme")) $("#theme").addEventListener("click", function () { setTimeout(syncThemePill, 0); });
+  syncThemePill();
+
+  var origSelectTab = selectTab;
+  selectTab = function (t) {
+    origSelectTab(t);
+    var sd = $("#side"); if (sd) sd.classList.toggle("is-watch", t === "watch");
+  };
+  if ($("#side")) $("#side").classList.toggle("is-watch", S.tab === "watch");
+
+  /* TradingView-style dark hover tooltip on left drawing rail */
+  var rtip = document.createElement("div"); rtip.className = "tv-rtip"; rtip.hidden = true;
+  document.body.appendChild(rtip);
+  var SHIFT_TOOLS = { trend: 1, ray: 1, extended: 1, arrow: 1, channel: 1, angle: 1, infoline: 1 };
+  var railEl = $("#rail");
+  if (railEl) {
+    railEl.addEventListener("pointerover", function (e) {
+      var b = e.target.closest("button"); if (!b) { rtip.hidden = true; return; }
+      var t = b.dataset.tool, nm = (t && TN[t]) || b.getAttribute("aria-label") || b.title || "";
+      if (!nm) { rtip.hidden = true; return; }
+      var extra = (t && SHIFT_TOOLS[t]) ? "<kbd>Shift</kbd><span>menggambar garis lurus sudut 45&deg;</span>" : (t && TK[t] ? "<kbd>" + TK[t] + "</kbd>" : "");
+      rtip.innerHTML = "<strong>" + esc(nm) + "</strong>" + extra;
+      rtip.hidden = false;
+      var r = b.getBoundingClientRect();
+      rtip.style.left = Math.round(r.right + 8) + "px";
+      rtip.style.top = Math.round(r.top + (r.height - rtip.offsetHeight) / 2) + "px";
+    });
+    railEl.addEventListener("pointerleave", function () { rtip.hidden = true; });
+    railEl.addEventListener("click", function () { rtip.hidden = true; });
+  }
 })();

@@ -10,12 +10,28 @@ function order(sym) {
   return pri;
 }
 function srcLabel(k, sym) { return k === "binance" && sym.id === "XAUUSD" ? "Binance PAXG (gold token)" : SRCN[k]; }
+var proxyDead = false, yahooCorsDead = false;
 function getJSON(url, proxy) {
-  var tries = proxy ? ["", "/api/proxy?url="] : [""], p = Promise.reject(new Error("start"));
+  var isYahoo = url.indexOf("finance.yahoo.com") >= 0;
+  if (proxy && isYahoo && yahooCorsDead && proxyDead) return Promise.reject(new Error("yahoo-offline"));
+  var tries = [];
+  if (!(isYahoo && yahooCorsDead)) tries.push("");
+  if (proxy && !proxyDead) tries.push("/api/proxy?url=");
+  if (!tries.length) return Promise.reject(new Error("no-route"));
+  var p = Promise.reject(new Error("start"));
   tries.forEach(function (px) {
     p = p.catch(function () {
       var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
-      return fetch(px ? px + encodeURIComponent(url) : url, ctl ? { signal: ctl.signal } : undefined).then(function (r) { clearTimeout(to); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      return fetch(px ? px + encodeURIComponent(url) : url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        clearTimeout(to);
+        if (px && r.status === 404) proxyDead = true;
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }, function (err) {
+        clearTimeout(to);
+        if (!px && isYahoo) yahooCorsDead = true;
+        throw err;
+      });
     });
   });
   return p;
@@ -218,15 +234,48 @@ function sparkSvg(arr) {
   var pts = arr.map(function (v, i) { return (i / (arr.length - 1) * 60).toFixed(1) + "," + (24 - (v - lo) / (hi - lo || 1) * 22).toFixed(1); }).join(" ");
   return "<svg viewBox='0 0 60 26' aria-hidden='true'><polyline points='" + pts + "' fill='none' stroke-width='1.5' stroke-linejoin='round' class='" + (up ? "up" : "down") + "' stroke='currentColor'/></svg>";
 }
+function symIcon(id, sz) {
+  sz = sz || 18;
+  var s = "width='" + sz + "' height='" + sz + "' viewBox='0 0 24 24' style='display:block;flex:none;border-radius:50%' aria-hidden='true'";
+  var map = {
+    XAUUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#f2b824'/><path d='M6 16h12l-1.5-3.5h-9zM8.5 11.5h7L14.2 8H9.8z' fill='#fff'/></svg>",
+    XAGUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#9598a1'/><path d='M6 16h12l-1.5-3.5h-9zM8.5 11.5h7L14.2 8H9.8z' fill='#fff'/></svg>",
+    BTCUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#f7931a'/><text x='12' y='16.5' text-anchor='middle' fill='#fff' font-size='14' font-weight='800' font-family='sans-serif'>&#8383;</text></svg>",
+    ETHUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#627eea'/><path d='M12 4.5l4.8 7.6-4.8 2.8-4.8-2.8zm0 11.6l4.8-2.7-4.8 6.3-4.8-6.3z' fill='#fff'/></svg>",
+    SOLUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#141824'/><path d='M7 8.5h9l1.5-2h-9zM7 13h9l1.5-2h-9zM7 17.5h9l1.5-2h-9z' fill='#14f195'/></svg>",
+    XRPUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#23292f'/><path d='M7 7l5 5 5-5M7 17l5-5 5 5' stroke='#fff' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>",
+    DOGEUSD: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#c2a633'/><text x='12' y='16.5' text-anchor='middle' fill='#fff' font-size='13' font-weight='800' font-family='sans-serif'>&#208;</text></svg>",
+    SPX: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#e53935'/><text x='12' y='15.5' text-anchor='middle' fill='#fff' font-size='9.5' font-weight='800' font-family='sans-serif'>500</text></svg>",
+    NDX: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#1e88e5'/><text x='12' y='15.5' text-anchor='middle' fill='#fff' font-size='9.5' font-weight='800' font-family='sans-serif'>100</text></svg>",
+    DXY: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#089981'/><text x='12' y='16.5' text-anchor='middle' fill='#fff' font-size='14' font-weight='800' font-family='sans-serif'>$</text></svg>",
+    WTI: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#263238'/><path d='M12 5.5c3.2 4.5 4.5 6.8 4.5 9a4.5 4.5 0 1 1-9 0c0-2.2 1.3-4.5 4.5-9z' fill='#fff'/></svg>",
+    BRENT: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#37474f'/><path d='M12 5.5c3.2 4.5 4.5 6.8 4.5 9a4.5 4.5 0 1 1-9 0c0-2.2 1.3-4.5 4.5-9z' fill='#ff9800'/></svg>",
+    EURUSD: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#003399'/><circle cx='15' cy='12' r='7.5' fill='#b22234' stroke='#fff' stroke-width='1'/><rect x='11' y='8.5' width='4.5' height='3.5' fill='#3c3b6e'/></svg>",
+    GBPUSD: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#012169'/><path d='M5 12h8M9 8v8' stroke='#c8102e' stroke-width='2'/><circle cx='15' cy='12' r='7.5' fill='#b22234' stroke='#fff' stroke-width='1'/></svg>",
+    USDJPY: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#3c3b6e'/><circle cx='15' cy='12' r='7.5' fill='#f5f5f5' stroke='#d1d4dc' stroke-width='1'/><circle cx='15' cy='12' r='3.2' fill='#bc002d'/></svg>",
+    USDIDR: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#3c3b6e'/><clipPath id='idcp'><circle cx='15' cy='12' r='7.5'/></clipPath><g clip-path='url(#idcp)'><rect x='7' y='4' width='16' height='8' fill='#ce1126'/><rect x='7' y='12' width='16' height='8' fill='#fff'/></g><circle cx='15' cy='12' r='7.5' fill='none' stroke='#d1d4dc' stroke-width='.8'/></svg>",
+    AUDUSD: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#00008b'/><circle cx='15' cy='12' r='7.5' fill='#b22234' stroke='#fff' stroke-width='1'/></svg>",
+    USDCAD: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#3c3b6e'/><circle cx='15' cy='12' r='7.5' fill='#d80621' stroke='#fff' stroke-width='1'/></svg>",
+    USDCHF: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#3c3b6e'/><circle cx='15' cy='12' r='7.5' fill='#d52b1e' stroke='#fff' stroke-width='1'/><path d='M15 9.2v5.6M12.2 12h5.6' stroke='#fff' stroke-width='1.8'/></svg>",
+    USDINR: "<svg " + s + "><circle cx='9' cy='12' r='7.5' fill='#3c3b6e'/><circle cx='15' cy='12' r='7.5' fill='#ff9933' stroke='#fff' stroke-width='1'/><circle cx='15' cy='12' r='2.5' fill='#138808'/></svg>",
+    AAPL: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#131722'/><text x='12' y='16' text-anchor='middle' fill='#fff' font-size='11' font-weight='700' font-family='sans-serif'>AA</text></svg>",
+    NVDA: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#76b900'/><text x='12' y='16' text-anchor='middle' fill='#fff' font-size='10.5' font-weight='800' font-family='sans-serif'>NV</text></svg>",
+    TSLA: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#cc0000'/><text x='12' y='16.5' text-anchor='middle' fill='#fff' font-size='13' font-weight='800' font-family='sans-serif'>T</text></svg>",
+    MSFT: "<svg " + s + "><circle cx='12' cy='12' r='12' fill='#2f2f2f'/><rect x='6.5' y='6.5' width='5' height='5' fill='#f25022'/><rect x='12.5' y='6.5' width='5' height='5' fill='#7fba00'/><rect x='6.5' y='12.5' width='5' height='5' fill='#00a4ef'/><rect x='12.5' y='12.5' width='5' height='5' fill='#ffb900'/></svg>"
+  };
+  if (map[id]) return map[id];
+  var sy = N_(id), ch = sy ? sy.label.slice(0, 2) : id.slice(0, 2);
+  return "<svg " + s + "><circle cx='12' cy='12' r='12' fill='" + wlColor(id) + "'/><text x='12' y='15.8' text-anchor='middle' fill='#fff' font-size='10' font-weight='700' font-family='sans-serif'>" + ch + "</text></svg>";
+}
 function wlColor(id) { var cols = ["#f7a600", "#2962ff", "#089981", "#9c27b0", "#ff9800", "#00bcd4", "#e91e63", "#5c6bc0"]; return cols[hash(id) % cols.length]; }
 function buildWatch() {
   var h = "", lastCat = null;
   S.watch.forEach(function (id) {
     var s = N_(id);
     if (s.cat !== lastCat) { lastCat = s.cat; h += "<li class='wlcat' aria-hidden='true'>" + s.cat + "</li>"; }
-    h += "<li data-id='" + id + "'><button type='button' class='pick' data-id='" + id + "'><span class='wl-logo' style='background:" + wlColor(id) + "' aria-hidden='true'>" + s.label.charAt(0) + "</span><span class='wl-sym'><span class='l'>" + s.label + "</span><span class='n'>" + s.name + "</span></span><span class='wl-num v' data-v></span><span class='wl-num v' data-c></span></button><button type='button' class='x' data-rm='" + id + "' aria-label='Remove " + s.label + " from watchlist'>&times;</button></li>";
+    h += "<li data-id='" + id + "'><button type='button' class='pick' data-id='" + id + "'><span class='wl-logo' aria-hidden='true'>" + symIcon(id, 18) + "</span><span class='wl-sym'><span class='l'>" + s.id + "</span><span class='n'>" + s.name + "</span></span><span class='wl-num v' data-v></span><span class='wl-num v' data-ch></span><span class='wl-num v' data-c></span></button><button type='button' class='x' data-rm='" + id + "' aria-label='Remove " + s.label + " from watchlist'>&times;</button></li>";
   });
-  $("#wl").innerHTML = h || "<li class='empty'>Daftar pantau kosong. Gunakan tombol + Tambah untuk memilih simbol.</li>"; watchUpdate();
+  $("#wl").innerHTML = h || "<li class='empty'>Daftar pantau kosong. Gunakan tombol + untuk memilih simbol.</li>"; watchUpdate();
 }
 $("#wl").addEventListener("click", function (e) {
   var rm = e.target.closest("[data-rm]"), pk = e.target.closest(".pick");
@@ -235,10 +284,12 @@ $("#wl").addEventListener("click", function (e) {
 function watchUpdate() {
   if (S.tab === "screen") renderScreener();
   $$("#wl li[data-id]").forEach(function (li) {
-    var s = N_(li.dataset.id), p = live[s.id], pc = (p / ref[s.id] - 1) * 100;
+    var s = N_(li.dataset.id), p = live[s.id], rf = ref[s.id] || p, dv = p - rf, pc = rf ? (dv / rf) * 100 : 0;
     li.querySelector("[data-v]").textContent = fmt(p, s.dec);
-    var c = li.querySelector("[data-c]"); c.textContent = (pc >= 0 ? "+" : "") + pc.toFixed(2) + "%"; c.className = "v " + (pc >= 0 ? "up" : "down");
-    if (!ready[s.id]) { li.querySelector("[data-v]").textContent = "…"; li.querySelector("[data-c]").textContent = ""; }
+    var chEl = li.querySelector("[data-ch]");
+    if (chEl) { chEl.textContent = (dv >= 0 ? "+" : "") + fmt(dv, Math.min(2, s.dec)); chEl.className = "wl-num v " + (dv >= 0 ? "up" : "down"); }
+    var c = li.querySelector("[data-c]"); c.textContent = (pc >= 0 ? "+" : "") + pc.toFixed(2) + "%"; c.className = "wl-num v " + (pc >= 0 ? "up" : "down");
+    if (!ready[s.id]) { li.querySelector("[data-v]").textContent = "…"; if (chEl) chEl.textContent = ""; li.querySelector("[data-c]").textContent = ""; }
     li.classList.toggle("cur", s === S.sym);
   });
   var au = live.XAUUSD, ag = live.XAGUSD;

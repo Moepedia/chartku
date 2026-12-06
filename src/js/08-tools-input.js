@@ -2,7 +2,7 @@
 /* ---------- tools rail ---------- */
 var ICONS = {
   dotcur: "<circle cx='11' cy='11' r='2.6' fill='currentColor'/>", arrowcur: "<path d='M6 4l10 7-4.5 1.2L9.5 17z'/>",
-  cursor: "<path d='M5 3l13 7-6 2-2 6z'/>", trend: "<path d='M4 17L17 5'/><circle cx='4' cy='17' r='1.8'/><circle cx='17' cy='5' r='1.8'/>",
+  cursor: "<path d='M11 3v5M11 14v5M3 11h5M14 11h5' stroke-dasharray='2 1.5'/><circle cx='11' cy='11' r='1.1' fill='currentColor'/>", trend: "<path d='M4 17L17 5'/><circle cx='4' cy='17' r='1.8'/><circle cx='17' cy='5' r='1.8'/>",
   ray: "<path d='M4 16L19 6'/><circle cx='4' cy='16' r='1.8'/><path d='M15 5l4 1-1 4'/>", hline: "<path d='M3 10h14'/><circle cx='10' cy='10' r='1.8'/>",
   vline: "<path d='M10 3v14'/><circle cx='10' cy='10' r='1.8'/>", rect: "<rect x='4' y='5' width='13' height='10' rx='1'/>",
   fib: "<path d='M3 4h15M3 9h15M3 14h15M3 19h15'/><path d='M5 18L16 5' stroke-dasharray='2 2'/>", text: "<path d='M5 5h12M11 5v13'/>",
@@ -44,17 +44,17 @@ var HINTS = { dotcur: "Dot cursor: selects and moves drawings.", arrowcur: "Arro
 function buildRail() {
   var h = "";
   GROUPS.forEach(function (g, gi) {
-    h += "<button type='button' class='grp' data-g='" + g.id + "' data-tool='" + g.tools[0] + "' aria-pressed='false'" + (g.tools.length > 1 ? " aria-haspopup='menu'" : "") + ">" + (g.id === "icons" ? "<span class='em'>" + (S.emojiCh || "\u2B50") + "</span>" : svgI(g.tools[0])) + (g.tools.length > 1 ? "<span class='chev' data-chev='1' aria-hidden='true'></span>" : "") + "</button>";
-    if (g.id === "cur" || g.id === "note") h += "<span class='sepv'></span>";
+    h += "<button type='button' class='grp' data-g='" + g.id + "' data-tool='" + g.tools[0] + "' aria-pressed='false'" + (g.tools.length > 1 ? " aria-haspopup='menu'" : "") + ">" + svgI(g.tools[0]) + (g.tools.length > 1 ? "<span class='chev' data-chev='1' aria-hidden='true'></span>" : "") + "</button>";
+    if (g.id === "cur" || g.id === "icons") h += "<span class='sepv'></span>";
   });
-  h += "<span class='sepv'></span>";
+  h += "<button type='button' id='measureBtn' data-tool='measure' title='Penggaris / Ukur' aria-label='Ukur'>" + svgI("measure") + "</button>";
   h += "<button type='button' id='zoomIn' title='Perbesar' aria-label='Perbesar'><svg viewBox='0 0 22 22' aria-hidden='true'><circle cx='10' cy='10' r='6.5'/><path d='M15 15l4 4M7.5 10h5M10 7.5v5'/></svg></button>";
-  h += "<button type='button' id='zoomOut' title='Perkecil' aria-label='Perkecil'><svg viewBox='0 0 22 22' aria-hidden='true'><circle cx='10' cy='10' r='6.5'/><path d='M15 15l4 4M7.5 10h5'/></svg></button>";
-  h += "<button type='button' id='magnet' title='Magnet: snap ke open, high, low, close' aria-label='Magnet' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.magnet + "</svg></button>";
-  h += "<button type='button' id='keepBtn' title='Stay in drawing mode: keep the tool selected after each drawing' aria-label='Stay in drawing mode' aria-pressed='false'>" + svgI("keep") + "</button>";
-  h += "<button type='button' id='lockDr' title='Lock all drawings' aria-label='Lock all drawings' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.lock + "</svg></button>";
-  h += "<button type='button' id='hideDr' title='Hide or show all drawings' aria-label='Hide drawings' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.eye + "</svg></button>";
-  h += "<button type='button' id='clearD' title='Remove all drawings on this symbol' aria-label='Remove all drawings'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.trash + "</svg></button>";
+  h += "<span class='sepv'></span>";
+  h += "<button type='button' id='magnet' title='Magnet: snap ke OHLC' aria-label='Magnet' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.magnet + "</svg></button>";
+  h += "<button type='button' id='keepBtn' title='Tetap dalam mode gambar' aria-label='Stay in drawing mode' aria-pressed='false'>" + svgI("keep") + "</button>";
+  h += "<button type='button' id='lockDr' title='Kunci semua gambar' aria-label='Lock all drawings' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.lock + "</svg></button>";
+  h += "<button type='button' id='hideDr' title='Sembunyikan semua gambar' aria-label='Hide drawings' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.eye + "</svg></button>";
+  h += "<button type='button' id='clearD' title='Hapus semua gambar' aria-label='Remove all drawings'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.trash + "</svg></button>";
   $("#rail").innerHTML = h;
   var rail = $("#rail"), lpT = null, lpFired = false, lpX = 0, lpY = 0;
   function cancelLp() { clearTimeout(lpT); lpT = null; }
@@ -76,6 +76,7 @@ function buildRail() {
       if (g.tools.length > 1 && (e.target.closest("[data-chev]") || (g.id !== "cur" && S.tool === c))) { openFly(g, b); return; }
       hideFly(); setTool(c);
     }
+    else if (b.id === "measureBtn") { hideFly(); setTool("measure"); }
     else if (b.id === "magnet") { if (!S.magnet) { S.magnet = true; S.magStr = "weak"; } else if (S.magStr !== "strong") S.magStr = "strong"; else S.magnet = false; toast(S.magnet ? "Magnet: " + (S.magStr === "strong" ? "kuat (selalu snap ke OHLC)" : "lemah (snap bila dekat OHLC)") : "Magnet mati"); syncUI(); save(); }
     else if (b.id === "zoomIn") { if (G.pw) { zoomAt(G.pw / 2, S.barW * 1.3); draw(); } }
     else if (b.id === "zoomOut") { if (G.pw) { zoomAt(G.pw / 2, S.barW / 1.3); draw(); } }
@@ -102,7 +103,7 @@ function hideFly() { var f = $("#fly"); if (f) f.hidden = true; }
 function refreshRail() {
   GROUPS.forEach(function (g) {
     var b = $("#rail [data-g='" + g.id + "']"); if (!b) return;
-    if (g.id === "icons") { b.dataset.tool = "emoji"; b.title = "Icons: tap to pick a symbol"; b.setAttribute("aria-label", "Icons"); b.setAttribute("aria-pressed", String(S.tool === "emoji")); b.innerHTML = "<span class='em'>" + (S.emojiCh || "\u2B50") + "</span>"; return; }
+    if (g.id === "icons") { b.dataset.tool = "emoji"; b.title = "Ikon & Emoji"; b.setAttribute("aria-label", "Icons"); b.setAttribute("aria-pressed", String(S.tool === "emoji")); b.innerHTML = svgI("emoji"); return; }
     var c = g.id === "cur" ? (S.tool === "eraser" ? "eraser" : S.curType === "dot" ? "dotcur" : S.curType === "arrow" ? "arrowcur" : S.curType === "demo" ? "demo" : "cursor") : grpCur(g), on = g.tools.indexOf(S.tool) >= 0, tip = TN[c] + (TK[c] ? " (" + TK[c] + ")" : "") + (g.tools.length > 1 ? ". Tap the corner or press and hold for more " + g.name.toLowerCase() : "");
     b.dataset.tool = c; b.title = tip; b.setAttribute("aria-label", TN[c] + (g.tools.length > 1 ? ", group " + g.name : "")); b.setAttribute("aria-pressed", String(on));
     var sv = b.querySelector("svg"); if (sv) sv.innerHTML = ICONS[c];
@@ -183,6 +184,13 @@ function zoomAt(mx, nb) {
   var bw = S.barW, fi = G.fiAtX(mx); S.barW = Math.max(S.sty.extZ ? 0.6 : 2.5, Math.min(48, nb));
   S.off = fi - (G.nv - 1) + (G.pw - S.barW / 2 - mx) / S.barW; if (bw === S.barW) return;
 }
+function snapShift(x, y, p1, shift) {
+  if (!shift || !p1) return [x, y];
+  var a = pxOf(p1), dx = x - a.x, dy = y - a.y, dist = Math.hypot(dx, dy);
+  if (dist < 4) return [x, y];
+  var ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  return [a.x + Math.cos(ang) * dist, a.y + Math.sin(ang) * dist];
+}
 cv.addEventListener("pointerdown", function (e) {
   if (e.button === 2) return;
   hideCtx();
@@ -198,6 +206,7 @@ cv.addEventListener("pointerdown", function (e) {
     return;
   }
   if (S.tool !== "cursor" && x < G.pw && y < G.mainH) {
+    if (S.pend && S.pend.p1 && e.shiftKey) { var ss = snapShift(x, y, S.pend.p1, true); x = ss[0]; y = ss[1]; }
     var pt = toPt(x, y);
     if (ONE[S.tool]) { commit(S.tool, pt); return; }
     if (S.tool === "text" || XTXT[S.tool]) { showTxt(x, y, pt); return; }
@@ -230,7 +239,10 @@ cv.addEventListener("pointermove", function (e) {
   if (p && ptrs.size === 2 && pinch0) {
     p.x = x; p.y = y; var a = Array.from(ptrs.values()), dd = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); zoomAt((a[0].x + a[1].x) / 2, pinch0.bw * dd / pinch0.d); draw(); return;
   }
-  if (e.pointerType === "mouse" || p) { S.cx = x; S.cy = y; }
+  if (e.pointerType === "mouse" || p) {
+    if (S.pend && S.pend.p1 && e.shiftKey) { var s2 = snapShift(x, y, S.pend.p1, true); S.cx = s2[0]; S.cy = s2[1]; }
+    else { S.cx = x; S.cy = y; }
+  }
   if (S.replay.pick && p && x < G.pw && y < G.mainH) { S.replay.idx = Math.max(30, Math.min(bars.length - 2, Math.round(G.fiAtX(x)))); syncUI(); draw(); return; }
   if (drag) {
     if ((drag.kind === "move" || drag.kind === "handle") && !drag.snapped) { snap(); drag.snapped = true; }
@@ -254,7 +266,9 @@ function endPtr(e) {
   var xy = pos(e);
   if (drag && drag.kind === "brush") finishBrush();
   if (S.pend && S.pend.down && ptrs.size === 1) {
-    if (Math.hypot(xy[0] - S.pend.down[0], xy[1] - S.pend.down[1]) > 8 && xy[0] < G.pw) { var pe = S.pend, pe2 = toPt(xy[0], xy[1]); if (THREE[pe.type]) { pe.p2 = pe2; pe.down = null; } else { S.pend = null; commit(pe.type, pe.p1, pe2); } }
+    var ex = xy[0], ey = xy[1];
+    if (S.pend.p1 && e.shiftKey) { var s3 = snapShift(ex, ey, S.pend.p1, true); ex = s3[0]; ey = s3[1]; }
+    if (Math.hypot(ex - S.pend.down[0], ey - S.pend.down[1]) > 8 && ex < G.pw) { var pe = S.pend, pe2 = toPt(ex, ey); if (THREE[pe.type]) { pe.p2 = pe2; pe.down = null; } else { S.pend = null; commit(pe.type, pe.p1, pe2); } }
     else S.pend.down = null;
   }
   if (drag && (drag.kind === "move" || drag.kind === "handle")) save();

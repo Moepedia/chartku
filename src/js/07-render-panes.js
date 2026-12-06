@@ -101,10 +101,12 @@ function tagBox(text, x, y, w, bg, fg) {
 function drawPos(C) {
   var ps = S.acc.pos[S.sym.id]; if (!ps || S.sty.tPos === false) return;
   var y = G.Yp(ps.avg); if (!(y > T && y < G.mainH)) return;
-  var pnl = (curPrice() - ps.avg) * ps.q, col = pnl >= 0 ? C.up : C.down, txt = (ps.q > 0 ? "LONG " : "SHORT ") + Math.abs(ps.q) + "  " + (pnl >= 0 ? "+" : "") + fmt(pnl, 2);
-  ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(G.pw, Math.round(y) + 0.5); ctx.stroke(); ctx.setLineDash([]);
-  ctx.font = "600 11px " + css("--font-mono"); var w = ctx.measureText(txt).width + 14; ctx.fillStyle = col; ctx.fillRect(10, y - 9, w, 18);
-  ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(txt, 17, y + 0.5); ctx.restore();
+  var pnl = (curPrice() - ps.avg) * ps.q, col = pnl >= 0 ? C.up : C.down;
+  var txt = (ps.q > 0 ? "LONG " : "SHORT ") + Math.abs(ps.q) + "  " + (pnl >= 0 ? "+" : "") + fmt(pnl, 2) + " USD";
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(G.pw, Math.round(y) + 0.5); ctx.stroke();
+  ctx.font = "600 11px " + css("--font-body"); var w = ctx.measureText(txt).width + 16;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(10, y - 9.5, w, 19, 3) : ctx.rect(10, y - 9.5, w, 19); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(txt, 18, y + 0.5); ctx.restore();
   G.tags.push({ y: y, text: fmt(ps.avg, S.sym.dec), bg: col, fg: "#ffffff" });
 }
 function draw() {
@@ -123,6 +125,14 @@ function draw() {
   drawMain(C); drawDrawings(C); drawPos(C);
   if (window.drawPendingOrders) window.drawPendingOrders(C);
   if (window.drawStrategyMarkers) window.drawStrategyMarkers(C);
+  /* Crisp bottom-left brand mark (TradingView position) */
+  if (G.pw > 260) {
+    ctx.save();
+    ctx.fillStyle = C.ink; ctx.globalAlpha = 0.85;
+    ctx.font = "800 13px " + css("--font-body"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("CK  ChartKu", 14, G.mainH - 28);
+    ctx.restore();
+  }
   drawSubs(C);
   if (S.replay.on && S.replay.pick) {
     var pi = S.replay.idx, px = Math.round(G.X(pi)) + 0.5;
@@ -133,25 +143,29 @@ function draw() {
   }
 
   /* axis column + time row */
+  var axFont = "11px " + css("--font-body"), axCol = css("--axis") || C.muted;
   ctx.fillStyle = C.bg; ctx.fillRect(pw, 0, R, H); ctx.fillRect(0, ph, W, B);
   ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(pw + 0.5, 0); ctx.lineTo(pw + 0.5, ph + 0.5); ctx.lineTo(0, ph + 0.5); ctx.stroke();
-  ctx.font = "11px " + css("--font-mono"); ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.font = axFont; ctx.fillStyle = axCol; ctx.textAlign = "left"; ctx.textBaseline = "middle";
   G.ticks.forEach(function (t) { if (t.y > T + 4 && t.y < G.mainH - 6) ctx.fillText(t.label, pw + 7, t.y); });
   G.panes.forEach(function (p) {
-    ctx.fillStyle = C.muted; ctx.textAlign = "left";
+    ctx.fillStyle = axCol; ctx.textAlign = "left";
     p.ticks.forEach(function (t) { var y = p.Y2(t); if (y > p.top + 14 && y < p.top + p.h - 4) ctx.fillText(p.dec != null ? fmt(t, p.dec) : p.k === "rsi" ? String(t) : t.toFixed(2), pw + 7, y); });
   });
-  ctx.fillStyle = C.muted; ctx.textAlign = "center";
+  ctx.fillStyle = axCol; ctx.textAlign = "center";
   G.tlabels.forEach(function (t) { if (t[0] > 24 && t[0] < pw - 24) ctx.fillText(t[1], t[0], ph + B / 2 + 1); });
-  /* economic / corporate event markers on the time axis */
+  /* economic / corporate event markers inside bottom of main chart (TradingView style, never covering time labels) */
   if (S.events && evs.length) {
+    ctx.save();
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 9px " + css("--font-body");
     evs.forEach(function (ev) {
-      var x = G.X(ev.i); if (x < 12 || x > pw - 12) return;
-      ctx.fillStyle = ev.imp === "h" ? C.down : ev.imp === "m" ? C.i3 : C.muted;
-      ctx.beginPath(); ctx.arc(x, ph + B / 2 + 1, 7, 0, 6.3); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.fillText(ev.code, x, ph + B / 2 + 1.5);
+      var x = G.X(ev.i); if (x < 14 || x > pw - 14) return;
+      var ey = G.mainH - 12, ec = ev.imp === "h" ? C.down : ev.imp === "m" ? C.i3 : C.muted;
+      ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(x, ey, 8, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = ec; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = ec; ctx.fillText(ev.code, x, ey + 0.5);
     });
+    ctx.restore();
   }
   if (S.sty.noOv) { var tg = G.tags.filter(function (t) { return t.text; }).sort(function (a, b) { return a.y - b.y; }), k0; for (k0 = 1; k0 < tg.length; k0++) if (tg[k0].y - tg[k0 - 1].y < 17) tg[k0].y = tg[k0 - 1].y + 17; }
   G.tags.forEach(function (t) { if (t.text) tagBox(t.text, pw + 1, Math.max(T + 9, Math.min(G.mainH - 9, t.y)), R - 1, t.bg, t.fg); });
@@ -180,9 +194,10 @@ function draw() {
 var legendHtml = null;
 function paintReadout(i, C) {
   var b = bars[i], d = S.sym.dec, up = b.c >= b.o, cls = up ? "up" : "down", ch = b.c - b.o;
-  $("#readout").innerHTML = "<span>O<b>" + fmt(b.o, d) + "</b></span><span>H<b>" + fmt(b.h, d) + "</b></span><span>L<b>" + fmt(b.l, d) + "</b></span><span>C<b class=\"" + cls + "\">" + fmt(b.c, d) + "</b></span>" +
-    "<span>Chg<b class=\"" + cls + "\">" + (ch >= 0 ? "+" : "") + fmt(ch, d) + " (" + (ch >= 0 ? "+" : "") + (ch / b.o * 100).toFixed(2) + "%)</b></span><span>Vol<b>" + b.v.toLocaleString("en-US") + "</b></span>" +
-    (S.sty.dchg ? dayChgHtml(b, d) : "") + "<span class=\"when\">" + (S.sty.ttl === "desc" ? S.sym.name : S.sym.label) + " &middot; " + S.tf.k + " &middot; " + fullTime(b.t) + (S.sty.mkt ? " &middot; " + (mktOpen() ? "<b class=\"up\">Market open</b>" : "<b class=\"down\">Market closed</b>") : "") + "</span>";
+  var exch = S.sym.cat === "Metals" || S.sym.cat === "Forex" ? "FOREX.com" : S.sym.cat === "Crypto" ? "BINANCE" : S.sym.cat === "India" ? "NSE" : "NASDAQ";
+  $("#readout").innerHTML = "<span>O<b class=\"" + cls + "\">" + fmt(b.o, d) + "</b></span><span>H<b class=\"" + cls + "\">" + fmt(b.h, d) + "</b></span><span>L<b class=\"" + cls + "\">" + fmt(b.l, d) + "</b></span><span>C<b class=\"" + cls + "\">" + fmt(b.c, d) + "</b></span>" +
+    "<span><b class=\"" + cls + "\">" + (ch >= 0 ? "+" : "") + fmt(ch, d) + " (" + (ch >= 0 ? "+" : "") + (ch / b.o * 100).toFixed(2) + "%)</b></span>" +
+    (S.sty.dchg ? dayChgHtml(b, d) : "") + "<span class=\"when\">" + symIcon(S.sym.id, 18) + " " + (S.sty.ttl === "sym" ? S.sym.label : S.sym.name) + " &middot; " + S.tf.k + " &middot; " + exch + " <span class=\"tv-mkt-badge\"><span class=\"tv-dot\"></span>Live</span></span>";
   var h = "", v = function (a, dd) { return a[i] == null ? "&ndash;" : a[i].toFixed(dd == null ? d : dd); };
   var item = function (col, name, val) { return "<span class=\"chip\" style=\"color:" + col + hidSt(name) + "\">" + legName(name) + (S.sty.iVal === false ? "" : " <b style=\"font-weight:500\">" + val + "</b>") + "<span class=\"lt\">" + ltools(name) + "</span></span>"; };
   if (S.ind.sma) h += item(C.i1, "SMA " + S.len.sma, v(ind.sma)); if (S.ind.ema) h += item(C.i2, "EMA " + S.len.ema, v(ind.ema));

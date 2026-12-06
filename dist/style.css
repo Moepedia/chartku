@@ -96,7 +96,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-vi
 .rail .em { font-size:17px; line-height:1; }
 
 /* ---- chart column ---- */
-.chartbox { background:var(--panel); min-width:0; min-height:0; display:flex; flex-direction:column; position:relative; }
+.chartbox { background:var(--panel); min-width:0; min-height:0; display:flex; flex-direction:column; position:relative; overflow:hidden; }
 .readout { position:absolute; top:6px; left:10px; right:70px; z-index:4; display:flex; flex-wrap:wrap; gap:2px 14px; padding:0; border:0; background:transparent; pointer-events:none; font-family:var(--font-mono); font-size:12px; font-variant-numeric:tabular-nums; }
 .readout span { color:var(--muted); } .readout b { font-weight:500; color:var(--ink); margin-left:5px; }
 .readout .when { order:-1; width:100%; margin:0 0 1px; color:var(--ink); font-weight:600; letter-spacing:.01em; font-family:var(--font-body); }
@@ -122,7 +122,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-vi
 .rp .btn { padding:3px 9px; height:auto; border:1px solid var(--line); }
 .rp select { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:2px 5px; }
 
-.cwrap { position:relative; flex:1; min-height:260px; }
+.cwrap { position:relative; flex:1 1 0; min-height:120px; }
 canvas { display:block; touch-action:none; }
 .selbar { position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:7; display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:6px; max-width:calc(100% - 16px); background:var(--pop); border:1px solid var(--line); border-radius:8px; padding:4px 6px; box-shadow:0 8px 22px rgba(0,0,0,.3); }
 .selbar .sw { width:18px; height:18px; border-radius:50%; border:2px solid var(--panel); box-shadow:0 0 0 1px var(--line); padding:0; }
@@ -551,4 +551,184 @@ body.embed .work, body.embed .work.panel-closed { grid-template-columns:40px min
 .ksgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px 18px; padding:12px 16px; max-height:65vh; overflow:auto; }
 .ksrow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--grid); font-size:12.5px; }
 .ksrow kbd { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:2px 6px; font:11px var(--font-mono); color:var(--ink); }
+
+/* ===== 100% TradingView Supercharts Exact Frame, Gutter & Status Line ===== */
+:root {
+  --gutter:#2a2e39;
+  --grid:rgba(240,243,250,0.06);
+  --axis:#b2b5be;
+  --hover:#2a2e39;
+}
+:root[data-theme="light"] {
+  --gutter:#e0e3eb;
+  --grid:rgba(42,46,57,0.06);
+  --axis:#434651;
+  --hover:#f0f3fa;
+}
+.shell { background:var(--gutter); gap:4px; }
+.top { border-bottom:0; height:38px; min-height:38px; padding:0 6px; }
+.work { gap:4px; background:var(--gutter); grid-template-columns:52px minmax(0,1fr) 310px 44px; }
+.work.panel-closed { grid-template-columns:52px minmax(0,1fr) 44px; }
+.rail { border-right:0; width:52px; align-items:center; padding:6px 0; }
+.rail button { width:38px; height:38px; color:var(--ink); opacity:.86; }
+.rail button:hover { opacity:1; background:var(--hover); }
+.rail button[aria-pressed="true"] { opacity:1; color:var(--accent); background:var(--accent-soft); }
+.side { border-left:0; }
+.rrail { border-left:0; padding:6px 3px; }
+.rrail button { width:38px; height:38px; position:relative; }
+.rrail button[aria-pressed="true"]::after { content:""; position:absolute; right:-3px; top:8px; bottom:8px; width:2px; background:var(--accent); border-radius:2px; }
+.tabsrow { border-top:0; height:36px; }
+.tabsrow button { font-size:12.5px; font-weight:500; padding:0 14px; }
+
+/* Single-line TradingView Status Bar (Symbol + Timeframe + Live Dot + OHLC inline) */
+.readout { top:8px; left:12px; right:76px; align-items:baseline; gap:2px 10px; font-family:var(--font-body); font-size:12px; line-height:1.3; }
+.readout .when { order:-1; width:auto; margin:0 6px 0 0; font-size:14px; font-weight:600; color:var(--ink); display:inline-flex; align-items:center; gap:6px; }
+.readout .tv-dot { width:7px; height:7px; border-radius:50%; background:var(--up); display:inline-block; flex:none; }
+.readout span { color:var(--muted); font-size:11.5px; }
+.readout b { font-weight:500; margin-left:3px; font-variant-numeric:tabular-nums; }
+.tv-bs { top:32px; left:12px; gap:5px; }
+.tv-sell, .tv-buy { min-width:74px; padding:2px 8px; border-radius:4px; }
+.chartbox.has-bs .legendwrap { top:68px; left:12px; }
+.legendwrap { top:32px; left:12px; gap:2px; font-family:var(--font-body); font-size:12px; }
+#legend { flex-direction:column; align-items:flex-start; gap:2px; }
+#legend .chip { padding:1px 5px; border-radius:4px; font-size:11.5px; }
+#legend .chip:hover { background:var(--hover); }
+.tv-bbar { height:38px; border-top:1px solid var(--line); }
+
+/* Symbol Details big TradingView header */
+.wld-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:2px; }
+.wld-px { font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1.15; }
+.wld-chg { font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.tech-tabs { display:flex; gap:2px; justify-content:center; margin-bottom:4px; }
+.tech-tabs button { border:0; background:transparent; color:var(--muted); font-size:11px; font-weight:600; padding:3px 7px; border-radius:4px; }
+.tech-tabs button[aria-pressed="true"] { background:var(--hover); color:var(--ink); }
+@media (max-width:640px) {
+  .shell { gap:0; }
+  .work, .work.panel-closed { gap:0; }
+  .rail { width:auto; padding:2px 4px; }
+  .readout .when { font-size:12px; }
+}
+
+/* ===== Exact TradingView Polish: Rail, Watchlist Split, Symbol Pill, Axis +, Hover Tooltips ===== */
+:root {
+  --gutter:#222222;
+  --tv-rad:4px;
+}
+:root[data-theme="light"] {
+  --gutter:#ebebeb;
+  --panel:#ffffff;
+  --bg:#ffffff;
+  --chart-bg:#ffffff;
+  --ink:#000000;
+  --muted:#707070;
+  --line:#ebebeb;
+  --hover:#f2f2f2;
+  --accent-soft:#e3effd;
+}
+body { font-feature-settings:"tnum" on,"lnum" on; -webkit-font-smoothing:antialiased; }
+.top, .rail, .chartbox, .side, .rrail, .tabsrow { border-radius:var(--tv-rad); }
+.btn { border-radius:6px; transition:background-color 60ms ease, color 60ms ease; }
+.btn.sym { background:var(--hover); border-radius:14px; padding:0 12px 0 8px; height:28px; font-weight:700; font-size:13.5px; }
+.btn.sym::before { display:none; }
+.rail { scrollbar-width:none; padding:4px 0; gap:1px; }
+.rail::-webkit-scrollbar { display:none; }
+.rail button { width:36px; height:32px; border-radius:6px; transition:background-color 60ms ease, color 60ms ease; }
+.rail .chev { opacity:0; transition:opacity 60ms ease; }
+.rail button:hover .chev { opacity:.8; }
+.rail .sepv { margin:2px 6px; width:24px; }
+.rrail button { border-radius:8px; transition:background-color 60ms ease, color 60ms ease; }
+.tv-sell, .tv-buy { height:34px; border-radius:6px; padding:0 10px 2px; min-width:76px; }
+.tv-bs-p { font-size:12px; line-height:16px; }
+.tv-bs small { font-size:10px; letter-spacing:.4px; line-height:12px; }
+.axis-plus { right:70px; width:18px; height:18px; border-radius:3px 0 0 3px; border:0; background:var(--tag); color:var(--tag-ink); font-size:13px; box-shadow:none; }
+.wl-logo { background:transparent !important; width:20px; height:20px; }
+.wl li[data-id] { position:relative; }
+.wl .pick { padding:4px 4px 4px 10px; min-height:29px; }
+.wl .x { opacity:0; transition:opacity .12s; padding:0 6px; }
+.wl li[data-id]:hover .x, .wl li[data-id]:focus-within .x { opacity:1; }
+/* Split Watchlist (top scrollable list + bottom pinned Symbol Details & Technicals) */
+#p-watch { display:flex; flex-direction:column; overflow:hidden; padding-bottom:0; }
+#p-watch .phead { padding:6px 10px 4px; flex:none; }
+#p-watch .wl-cols { flex:none; }
+#p-watch #wl { flex:1 1 52%; min-height:110px; overflow-y:auto; }
+#p-watch #wlDetail { flex:0 0 48%; min-height:160px; overflow-y:auto; margin-top:0; border-top:4px solid var(--gutter); padding:10px 12px; }
+.wld-px { font-size:28px; font-weight:600; line-height:34px; }
+/* 6-cell TradingView Performance Grid (1W, 1M, 3M, 6M, YTD, 1Y) */
+.perf-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:8px 0 10px; }
+.perf-cell { border-radius:6px; padding:5px 4px; text-align:center; background:var(--hover); }
+.perf-cell.up { background:color-mix(in srgb, var(--up) 13%, transparent); }
+.perf-cell.down { background:color-mix(in srgb, var(--down) 13%, transparent); }
+.perf-cell b { display:block; font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.perf-cell small { display:block; font-size:10px; color:var(--muted); margin-top:1px; }
+/* Hide redundant side-hd title bar when Watchlist tab is active (Watchlist has its own TV header) */
+.side.is-watch .side-hd { display:none; }
+/* TradingView dark hover tooltip next to left drawing rail */
+.tv-rtip { position:fixed; z-index:95; background:#131722; color:#fff; border:1px solid #2a2e39; border-radius:5px; padding:6px 10px; font-size:12px; line-height:1.35; display:flex; align-items:center; gap:8px; pointer-events:none; box-shadow:0 6px 20px rgba(0,0,0,.35); max-width:320px; }
+.tv-rtip kbd { background:#2a2e39; color:#d1d4dc; border-radius:3px; padding:1px 5px; font:11px var(--font-mono); }
+
+/* ===== 1:1 TradingView Supercharts Top Pills, 4-Col Watchlist, Volume Bar ===== */
+.tv-trade-pill { background:var(--hover); color:var(--ink); border-radius:14px; height:28px; padding:0 13px; font-size:13px; font-weight:600; margin-left:4px; }
+.tv-trade-pill:hover { background:var(--line); }
+.tv-theme-pill { background:#131722; color:#ffffff; border-radius:14px; height:28px; padding:0 14px; font-size:13px; font-weight:600; margin-left:4px; }
+.tv-theme-pill:hover { opacity:.88; background:#131722; }
+:root[data-theme="dark"] .tv-theme-pill { background:#f0f3fa; color:#131722; }
+.wl-cols-4 { display:grid; grid-template-columns:minmax(0,1fr) 66px 52px 54px; padding:4px 10px; }
+.wl li[data-id] .pick { grid-template-columns:10px 20px minmax(0,1fr) 64px 50px 52px !important; gap:4px; padding:4px 8px 4px 8px; }
+.wl .n { display:none; }
+.wl .l { font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wl-num { min-width:0 !important; font-size:12px; font-family:var(--font-body); font-variant-numeric:tabular-nums; }
+.wl li[data-id] .x { position:absolute; right:2px; top:50%; transform:translateY(-50%); background:var(--panel); border-radius:4px; padding:0 5px; font-size:14px; box-shadow:-4px 0 6px var(--panel); }
+.wld-vol { margin:8px 0 6px; }
+.wld-vol-bar { height:5px; border-radius:3px; background:var(--accent); margin-top:4px; }
+.tv-mkt-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 6px; border-radius:10px; font-size:11px; font-weight:500; background:var(--hover); color:var(--muted); }
+.tv-ind-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:500; background:rgba(233,30,99,.1); color:#c2185b; }
+
+/* Price Scale Gear at bottom-right of canvas (exact TradingView corner) */
+.scale-gear-dd { position:absolute; right:26px; bottom:2px; z-index:8; }
+.scale-gear { width:20px; height:20px; border:0; border-radius:4px; background:transparent; color:var(--muted); display:grid; place-items:center; padding:0; }
+.scale-gear:hover { background:var(--hover); color:var(--ink); }
+#scalePop { top:auto; bottom:calc(100% + 6px); right:0; left:auto; min-width:230px; }
+
+/* DOM (Depth of Market / Order Book) ladder */
+.dom-wrap { padding:4px 10px 12px; font-variant-numeric:tabular-nums; }
+.dom-hdr { display:grid; grid-template-columns:1fr 80px 1fr; font-size:11px; color:var(--muted); padding:4px 6px; border-bottom:1px solid var(--line); font-weight:600; }
+.dom-row { display:grid; grid-template-columns:1fr 80px 1fr; align-items:center; height:24px; font-size:12px; border-bottom:1px solid var(--grid); position:relative; }
+.dom-cell { height:100%; display:flex; align-items:center; padding:0 6px; position:relative; cursor:pointer; overflow:hidden; }
+.dom-cell.bid { justify-content:flex-end; color:var(--up); }
+.dom-cell.ask { justify-content:flex-start; color:var(--down); }
+.dom-cell:hover { background:var(--hover); }
+.dom-bar { position:absolute; top:2px; bottom:2px; opacity:.18; pointer-events:none; }
+.dom-cell.bid .dom-bar { right:0; background:var(--up); }
+.dom-cell.ask .dom-bar { left:0; background:var(--down); }
+.dom-px { text-align:center; font-weight:600; font-size:11.5px; background:var(--hover); height:100%; display:grid; place-items:center; }
+.dom-row.mid .dom-px { background:var(--accent); color:#fff; }
+
+/* News Feed & Trade Journal Notes */
+.news-list { list-style:none; margin:0; padding:0 12px 12px; display:grid; gap:8px; }
+.news-item { padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+.news-item .nm-meta { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:4px; }
+.news-item .nm-ttl { font-size:12.5px; font-weight:600; line-height:1.35; color:var(--ink); }
+.note-card { padding:8px 10px; border:1px solid var(--line); border-radius:6px; margin-top:8px; background:var(--bg); font-size:12.5px; }
+.note-card small { display:flex; justify-content:space-between; color:var(--muted); font-size:10.5px; margin-bottom:4px; }
+
+/* Multi-chart extra 3-pane layouts */
+.mc.l3h .mc-grid { grid-template-columns:1fr 1fr 1fr; }
+.mc.l3v .mc-grid { grid-template-rows:1fr 1fr 1fr; }
+.mc.l3l .mc-grid { grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.mc.l3l .mc-grid iframe:first-child { grid-row:1 / span 2; }
+.mc.l3t .mc-grid { grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.mc.l3t .mc-grid iframe:first-child { grid-column:1 / span 2; }
+
+/* TradingView Floating Drawing Toolbar Grip & 30-Color Grid */
+.selbar .sb-grip { cursor:grab; color:var(--muted); padding:0 4px 0 6px; font-size:12px; user-select:none; }
+.selpop .spsw-grid { display:grid; grid-template-columns:repeat(6, 22px); gap:4px; padding:4px; }
+.selpop .sw-sq { width:22px; height:22px; padding:0; border-radius:4px; border:1px solid var(--line); }
+.selpop .sw-sq:hover { transform:scale(1.12); box-shadow:0 0 0 2px var(--accent); }
+.fib-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:4px 10px; width:100%; }
+.fib-lv { display:flex; align-items:center; gap:6px; font-size:12px; }
+
+
+
+
+
 

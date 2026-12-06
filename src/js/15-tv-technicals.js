@@ -76,17 +76,29 @@
     var gw = $("#techGaugeWrap"); if (gw) gw.innerHTML = gh;
     var wd = $("#wlDetail");
     if (wd && bars.length) {
-      var b = bars[bars.length - 1], d = S.sym.dec;
+      var b = bars[bars.length - 1], d = S.sym.dec, p = curPrice(), rf = ref[S.sym.id] || b.o;
+      var ch = p - rf, pc = rf ? (ch / rf) * 100 : 0, cls = ch >= 0 ? "up" : "down";
       var loAll = Infinity, hiAll = -Infinity, i;
       for (i = 0; i < bars.length; i++) { if (bars[i].l < loAll) loAll = bars[i].l; if (bars[i].h > hiAll) hiAll = bars[i].h; }
       var dayPct = b.h > b.l ? Math.max(0, Math.min(100, (b.c - b.l) / (b.h - b.l) * 100)) : 50;
       var allPct = hiAll > loAll ? Math.max(0, Math.min(100, (b.c - loAll) / (hiAll - loAll) * 100)) : 50;
+      var nowT = b.t, perfDefs = [["1W", 7 * 86400], ["1M", 30 * 86400], ["3M", 91 * 86400], ["6M", 182 * 86400], ["YTD", Math.max(86400, nowT - Date.UTC(new Date(nowT * 1000).getUTCFullYear(), 0, 1) / 1000)], ["1Y", 365 * 86400]];
+      var perfHtml = "<div class='perf-grid'>" + perfDefs.map(function (pd) {
+        var tgt = nowT - pd[1], baseB = bars[0], k;
+        for (k = bars.length - 1; k >= 0; k--) { if (bars[k].t <= tgt) { baseB = bars[k]; break; } }
+        var pv = baseB && baseB.c ? ((p / baseB.c) - 1) * 100 : 0, pc0 = pv >= 0 ? "up" : "down";
+        return "<div class='perf-cell " + pc0 + "'><b class='" + pc0 + "'>" + (pv >= 0 ? "+" : "") + pv.toFixed(2) + "%</b><small>" + pd[0] + "</small></div>";
+      }).join("") + "</div>";
+      var avgVol = bars.slice(-30).reduce(function (a, x) { return a + (x.v || 0); }, 0) / Math.max(1, Math.min(30, bars.length));
+      var volHtml = "<div class='wld-vol'><div class='wl-range-lbl'><span>Volume</span><span>Volume rata-rata (30D)</span></div><div class='wl-range-lbl' style='color:var(--ink);font-weight:600'><span>" + fmt(b.v || 0, 0) + "</span><span>" + fmt(avgVol, 0) + "</span></div><div class='wld-vol-bar'></div></div>";
       wd.innerHTML =
-        "<h4><span>" + esc(S.sym.label) + "</span><small style='color:var(--muted);font-weight:400'>" + esc(S.sym.cat) + "</small></h4>" +
-        "<div style='font-size:11.5px;color:var(--muted);margin-bottom:6px'>" + esc(S.sym.name) + "</div>" +
-        "<div class='wl-range'><div class='wl-range-lbl'><span>" + fmt(b.l, d) + "</span><span>Bar Range</span><span>" + fmt(b.h, d) + "</span></div><div class='wl-range-bar'><span class='wl-range-dot' style='left:" + dayPct.toFixed(1) + "%'></span></div></div>" +
-        "<div class='wl-range'><div class='wl-range-lbl'><span>" + fmt(loAll, d) + "</span><span>Period Range</span><span>" + fmt(hiAll, d) + "</span></div><div class='wl-range-bar'><span class='wl-range-dot' style='left:" + allPct.toFixed(1) + "%'></span></div></div>" +
-        gh;
+        "<h4><span style='display:inline-flex;align-items:center;gap:7px;font-size:15px'>" + symIcon(S.sym.id, 22) + " " + esc(S.sym.id) + "</span><small style='color:var(--muted);font-weight:400'>" + esc(S.sym.cat) + "</small></h4>" +
+        "<div style='font-size:12px;color:var(--muted);margin-bottom:6px'>" + esc(S.sym.name) + " &middot; " + (S.sym.cat === "Metals" || S.sym.cat === "Forex" ? "FOREXCOM" : S.sym.cat.toUpperCase()) + "</div>" +
+        "<div class='wld-top'><span class='wld-px'>" + fmt(p, d) + "<small style='font-size:11px;font-weight:500;color:var(--muted);margin-left:3px'>USD</small></span><span class='wld-chg " + cls + "'>" + (ch >= 0 ? "+" : "") + fmt(ch, d) + " " + (pc >= 0 ? "+" : "") + pc.toFixed(2) + "%</span></div>" +
+        volHtml +
+        "<div class='wl-range'><div class='wl-range-lbl'><span>" + fmt(b.l, d) + "</span><span>Rentang Hari</span><span>" + fmt(b.h, d) + "</span></div><div class='wl-range-bar'><span class='wl-range-dot' style='left:" + dayPct.toFixed(1) + "%'></span></div></div>" +
+        "<div class='wl-range'><div class='wl-range-lbl'><span>" + fmt(loAll, d) + "</span><span>Rentang 52M</span><span>" + fmt(hiAll, d) + "</span></div><div class='wl-range-bar'><span class='wl-range-dot' style='left:" + allPct.toFixed(1) + "%'></span></div></div>" +
+        perfHtml + gh;
     }
   }
   window.renderTechnicalsAndDetail = renderTechnicalsAndDetail;
@@ -117,12 +129,20 @@
           saveFlags(); enhanceWatchlistRows();
         });
         var logo = $(".wl-logo", pick);
-        if (logo) { logo.style.position = "relative"; pick.insertBefore(fb, logo); pick.style.gridTemplateColumns = "10px 20px minmax(0,1fr) auto auto"; }
+        if (logo) { logo.style.position = "relative"; pick.insertBefore(fb, logo); pick.style.gridTemplateColumns = "10px 20px minmax(0,1fr) 64px 50px 52px"; }
       }
       fb.dataset.fl = fl;
     });
   }
 
+  if ($("#wlPreset")) {
+    $("#wlPreset").addEventListener("change", function () {
+      var v = this.value;
+      if (v === "custom") { S.watch = (saved.watch || ["XAUUSD", "XAGUSD", "EURUSD", "USDJPY", "USDIDR", "WTI", "BTCUSD", "SPX"]).filter(function (id) { return N_(id); }); }
+      else { S.watch = SYMS.filter(function (s) { return s.cat === v; }).map(function (s) { return s.id; }); }
+      buildWatch(); enhanceWatchlistRows();
+    });
+  }
   if ($("#wlFlagF")) {
     $("#wlFlagF").addEventListener("change", function () { wlFilter = this.value; enhanceWatchlistRows(); });
   }
@@ -135,6 +155,7 @@
         var sa = N_(a), sb = N_(b2); if (!sa || !sb) return 0;
         if (k === "label") return sa.label.localeCompare(sb.label) * wlSort.dir;
         if (k === "p") return ((live[a] || 0) - (live[b2] || 0)) * wlSort.dir;
+        if (k === "ch") return (((live[a] || 0) - (ref[a] || 0)) - ((live[b2] || 0) - (ref[b2] || 0))) * wlSort.dir;
         var pca = ref[a] ? (live[a] / ref[a] - 1) : 0, pcb = ref[b2] ? (live[b2] / ref[b2] - 1) : 0;
         return (pca - pcb) * wlSort.dir;
       });

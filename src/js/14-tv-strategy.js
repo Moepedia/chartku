@@ -12,10 +12,13 @@
     bdMode = mode;
     bd.hidden = false;
     if ($("#pine") && !$("#pine").hidden) togglePine(false);
+    $("#bd-scr").hidden = mode !== "scr";
     $("#bd-strat").hidden = mode !== "strat";
     $("#bd-trade").hidden = mode !== "trade";
+    if ($("#scrBtnB")) $("#scrBtnB").setAttribute("aria-pressed", String(mode === "scr"));
     if ($("#stratBtn")) $("#stratBtn").setAttribute("aria-pressed", String(mode === "strat"));
     if ($("#tradeBtnB")) $("#tradeBtnB").setAttribute("aria-pressed", String(mode === "trade"));
+    if (mode === "scr") renderBottomScreener();
     if (mode === "strat") runStrategyAndRender();
     if (mode === "trade") renderBottomTrade();
     setTimeout(resize, 0);
@@ -23,6 +26,7 @@
   function closeBottomDrawer() {
     if (!bd) return;
     bd.hidden = true; bdMode = null;
+    if ($("#scrBtnB")) $("#scrBtnB").setAttribute("aria-pressed", "false");
     if ($("#stratBtn")) $("#stratBtn").setAttribute("aria-pressed", "false");
     if ($("#tradeBtnB")) $("#tradeBtnB").setAttribute("aria-pressed", "false");
     setTimeout(resize, 0);
@@ -30,7 +34,36 @@
   window.openBottomDrawer = openBottomDrawer;
   window.closeBottomDrawer = closeBottomDrawer;
 
+  /* Full-width Market Screener inside Bottom Drawer */
+  var bScrCat = "All", bScrQ = "";
+  function renderBottomScreener() {
+    var pane = $("#bd-scr"); if (!pane || pane.hidden) return;
+    var cats = ["All", "Metals", "Forex", "Crypto", "Stocks", "Index", "Energy", "India"];
+    var rows = SYMS.filter(function (s) {
+      if (bScrCat !== "All" && s.cat !== bScrCat) return false;
+      return !bScrQ || s.label.toLowerCase().indexOf(bScrQ) >= 0 || s.name.toLowerCase().indexOf(bScrQ) >= 0;
+    }).map(function (s) {
+      var p = live[s.id] || s.base, rf = ref[s.id] || p, ch = p - rf, pc = rf ? (ch / rf) * 100 : 0;
+      var rating = pc >= 1.2 ? "Strong Buy" : pc >= 0.25 ? "Buy" : pc <= -1.2 ? "Strong Sell" : pc <= -0.25 ? "Sell" : "Neutral";
+      var rcol = pc >= 0.25 ? "up" : pc <= -0.25 ? "down" : "";
+      return { s: s, p: p, ch: ch, pc: pc, rating: rating, rcol: rcol };
+    });
+    pane.innerHTML = "<div class='bd-hd'><strong>Market Screener</strong>" +
+      "<input id='bScrInp' type='search' placeholder='Filter simbol...' value='" + esc(bScrQ) + "' style='width:150px'>" +
+      "<select id='bScrCat'>" + cats.map(function (c) { return "<option value='" + c + "'" + (c === bScrCat ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select>" +
+      "<span class='spacer'></span><button type='button' class='btn ic' id='bScrClose' title='Tutup'>&times;</button></div>" +
+      "<div class='bd-body'><table class='tv-tbl'><thead><tr><th>Symbol</th><th>Description</th><th>Category</th><th class='r'>Last</th><th class='r'>Chg</th><th class='r'>Chg %</th><th>Tech Rating</th></tr></thead><tbody>" +
+      rows.map(function (r) {
+        return "<tr data-bsym='" + r.s.id + "' style='cursor:pointer'><td><b>" + esc(r.s.label) + "</b></td><td style='font-family:var(--font-body);color:var(--muted)'>" + esc(r.s.name) + "</td><td>" + esc(r.s.cat) + "</td><td class='r'>" + fmt(r.p, r.s.dec) + "</td><td class='r " + (r.ch >= 0 ? "up" : "down") + "'>" + (r.ch >= 0 ? "+" : "") + fmt(r.ch, r.s.dec) + "</td><td class='r " + (r.pc >= 0 ? "up" : "down") + "'>" + (r.pc >= 0 ? "+" : "") + r.pc.toFixed(2) + "%</td><td class='" + r.rcol + "' style='font-family:var(--font-body);font-weight:600'>" + r.rating + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    $("#bScrClose", pane).addEventListener("click", closeBottomDrawer);
+    $("#bScrCat", pane).addEventListener("change", function () { bScrCat = this.value; renderBottomScreener(); });
+    $("#bScrInp", pane).addEventListener("input", function () { bScrQ = this.value.trim().toLowerCase(); renderBottomScreener(); });
+    $$("tr[data-bsym]", pane).forEach(function (tr) { tr.addEventListener("click", function () { selectSym(N_(tr.dataset.bsym)); }); });
+  }
+
   /* Wire bottom tab buttons */
+  if ($("#scrBtnB")) $("#scrBtnB").addEventListener("click", function () { openBottomDrawer("scr"); });
   if ($("#stratBtn")) $("#stratBtn").addEventListener("click", function () { openBottomDrawer("strat"); });
   if ($("#tradeBtnB")) {
     var tbClone = $("#tradeBtnB").cloneNode(true);
@@ -153,11 +186,18 @@
       if (dd > maxDD) { maxDD = dd; maxDDPct = ddp; }
       eqCurve.push(mtm);
     }
+    var wins = 0, losses = 0, maxWin = 0, maxLoss = 0;
+    trades.forEach(function (t) {
+      if (t.pnl >= 0) { wins++; if (t.pnl > maxWin) maxWin = t.pnl; }
+      else { losses++; if (t.pnl < maxLoss) maxLoss = t.pnl; }
+    });
     var net = eq - cap, netPct = (net / cap) * 100;
     var winRate = trades.length ? (wins / trades.length) * 100 : 0;
     var pf = grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? 99.9 : 0);
     var avg = trades.length ? net / trades.length : 0;
-    return { net: net, netPct: netPct, trades: trades, winRate: winRate, pf: pf, maxDD: maxDD, maxDDPct: maxDDPct, avg: avg, eqCurve: eqCurve, markers: markers, cap: cap };
+    var avgWin = wins ? grossWin / wins : 0, avgLoss = losses ? grossLoss / losses : 0;
+    var bhPct = bars[0] && bars[0].c ? ((bars[n - 1].c / bars[0].c) - 1) * 100 : 0;
+    return { net: net, netPct: netPct, grossWin: grossWin, grossLoss: grossLoss, wins: wins, losses: losses, maxWin: maxWin, maxLoss: maxLoss, avgWin: avgWin, avgLoss: avgLoss, bhPct: bhPct, trades: trades, winRate: winRate, pf: pf, maxDD: maxDD, maxDDPct: maxDDPct, avg: avg, eqCurve: eqCurve, markers: markers, cap: cap };
   }
 
   function drawEqCanvas(cvEq, res) {
@@ -193,7 +233,7 @@
       "<strong>Strategy Tester</strong>" +
       "<select id='stSel'>" + STRATS.map(function (s) { return "<option value='" + s.id + "'" + (s.id === stState.id ? " selected" : "") + ">" + s.name + "</option>"; }).join("") + "</select>" +
       "<label style='display:inline-flex;align-items:center;gap:5px;font-size:12px'><input type='checkbox' id='stSigChk'" + (stState.showSignals ? " checked" : "") + "> Sinyal di chart</label>" +
-      "<div class='bd-tabs'><button type='button' data-stt='overview' aria-pressed='" + (stState.tab === "overview") + "'>Overview</button><button type='button' data-stt='trades' aria-pressed='" + (stState.tab === "trades") + "'>List of Trades (" + (res ? res.trades.length : 0) + ")</button></div>" +
+      "<div class='bd-tabs'><button type='button' data-stt='overview' aria-pressed='" + (stState.tab === "overview") + "'>Overview</button><button type='button' data-stt='perf' aria-pressed='" + (stState.tab === "perf") + "'>Performance Summary</button><button type='button' data-stt='trades' aria-pressed='" + (stState.tab === "trades") + "'>List of Trades (" + (res ? res.trades.length : 0) + ")</button></div>" +
       "<span class='spacer'></span><button type='button' class='btn ic' id='stClose' title='Tutup'>&times;</button></div>";
     var body = "";
     if (!res) {
@@ -207,6 +247,25 @@
         "<div class='st-kpi'><small>Max Drawdown</small><b class='down'>-" + fmt(res.maxDD, 2) + " (-" + res.maxDDPct.toFixed(2) + "%)</b></div>" +
         "<div class='st-kpi'><small>Avg Trade</small><b class='" + (res.avg >= 0 ? "up" : "down") + "'>" + (res.avg >= 0 ? "+" : "") + fmt(res.avg, 2) + "</b></div>" +
         "</div><canvas class='st-eq' id='stEqCv'></canvas></div>";
+    } else if (stState.tab === "perf") {
+      var ratioWL = res.avgLoss > 0 ? (res.avgWin / res.avgLoss).toFixed(2) : "—";
+      var rowsP = [
+        ["Net Profit", (res.net >= 0 ? "+" : "") + fmt(res.net, 2) + " (" + res.netPct.toFixed(2) + "%)", res.net >= 0 ? "up" : "down"],
+        ["Gross Profit", "+" + fmt(res.grossWin, 2), "up"],
+        ["Gross Loss", "-" + fmt(res.grossLoss, 2), "down"],
+        ["Buy & Hold Return", (res.bhPct >= 0 ? "+" : "") + res.bhPct.toFixed(2) + "%", res.bhPct >= 0 ? "up" : "down"],
+        ["Max Equity Drawdown", "-" + fmt(res.maxDD, 2) + " (-" + res.maxDDPct.toFixed(2) + "%)", "down"],
+        ["Profit Factor", res.pf.toFixed(2), ""],
+        ["Total Closed Trades", String(res.trades.length), ""],
+        ["Winning / Losing Trades", res.wins + " / " + res.losses, ""],
+        ["Percent Profitable", res.winRate.toFixed(2) + "%", ""],
+        ["Avg Winning / Losing Trade", "+" + fmt(res.avgWin, 2) + " / -" + fmt(res.avgLoss, 2), ""],
+        ["Ratio Avg Win / Avg Loss", ratioWL, ""],
+        ["Largest Winning / Losing Trade", "+" + fmt(res.maxWin, 2) + " / " + fmt(res.maxLoss, 2), ""]
+      ];
+      body = "<div class='bd-body'><table class='tv-tbl'><thead><tr><th>Metric</th><th class='r'>All</th></tr></thead><tbody>" +
+        rowsP.map(function (rw) { return "<tr><td style='font-family:var(--font-body)'>" + rw[0] + "</td><td class='r " + rw[2] + "'>" + rw[1] + "</td></tr>"; }).join("") +
+        "</tbody></table></div>";
     } else {
       body = "<div class='bd-body'><table class='tv-tbl'><thead><tr><th>#</th><th>Type</th><th>Entry Time</th><th>Exit Time</th><th class='r'>Entry</th><th class='r'>Exit</th><th class='r'>P&amp;L</th><th class='r'>Cum. P&amp;L</th></tr></thead><tbody>" +
         (res.trades.slice().reverse().map(function (t) {
@@ -383,7 +442,7 @@
           return "<tr><td>" + fullTime(h.t) + "</td><td><b>" + sy.label + "</b></td><td class='" + (h.side === "Long" ? "up" : "down") + "'>" + h.side + "</td><td class='r'>" + h.qty + "</td><td class='r'>" + fmt(h.entry, sy.dec) + "</td><td class='r'>" + fmt(h.exit, sy.dec) + "</td><td class='r " + (h.pnl >= 0 ? "up" : "down") + "'>" + (h.pnl >= 0 ? "+" : "") + fmt(h.pnl, 2) + "</td></tr>";
         }).join("") || "<tr><td colspan='7' class='empty'>Belum ada riwayat transaksi.</td></tr>") + "</tbody></table>";
     }
-    pane.innerHTML = hd + "<div class='bd-body'>" + orderRow + tbl + "</div>";
+    pane.innerHTML = hd + "<div class='bd-body'>" + orderRow + "<div id='tpTblWrap'>" + tbl + "</div></div>";
     $("#tpClose", pane).addEventListener("click", closeBottomDrawer);
     $("#tpReset", pane).addEventListener("click", function () {
       S.acc = { real: 0, pos: {}, orders: [], hist: [] };
@@ -403,14 +462,30 @@
     }
     $("#tpBuyBtn", pane).addEventListener("click", function () { submitOrder("buy"); });
     $("#tpSellBtn", pane).addEventListener("click", function () { submitOrder("sell"); });
-    $$("[data-cpos]", pane).forEach(function (b) { b.addEventListener("click", function () { closePos(b.dataset.cpos); }); });
-    $$("[data-cord]", pane).forEach(function (b) {
-      b.addEventListener("click", function () {
-        S.acc.orders = S.acc.orders.filter(function (o) { return o.id !== b.dataset.cord; });
+    $("#tpTblWrap", pane).addEventListener("click", function (e) {
+      var cb = e.target.closest("[data-cpos]"); if (cb) { closePos(cb.dataset.cpos); return; }
+      var co = e.target.closest("[data-cord]"); if (co) {
+        S.acc.orders = S.acc.orders.filter(function (o) { return o.id !== co.dataset.cord; });
         save(); draw(); renderBottomTrade(); toast("Pending order dibatalkan.");
-      });
+      }
     });
   }
+  function updateBottomTradeLive() {
+    var pane = $("#bd-trade"); if (!pane || pane.hidden) return;
+    var bar = $(".tp-bar", pane), wrap0 = $("#tpTblWrap", pane);
+    if (!bar || !wrap0) return;
+    var p = curPrice(), un = 0, posKeys = Object.keys(S.acc.pos);
+    posKeys.forEach(function (id) { var ps = S.acc.pos[id], pr = id === S.sym.id ? p : live[id]; un += (pr - ps.avg) * ps.q; });
+    var bal = 100000 + S.acc.real, eq = bal + un;
+    bar.innerHTML = "<span>Balance<b>" + fmt(bal, 2) + "</b></span><span>Equity<b>" + fmt(eq, 2) + "</b></span><span>Open P&amp;L<b class='" + (un >= 0 ? "up" : "down") + "'>" + (un >= 0 ? "+" : "") + fmt(un, 2) + "</b></span>";
+    if (tpTab === "pos") {
+      wrap0.innerHTML = "<table class='tv-tbl'><thead><tr><th>Symbol</th><th>Side</th><th class='r'>Qty</th><th class='r'>Avg Price</th><th class='r'>Last</th><th class='r'>TP / SL</th><th class='r'>Unrealized P&amp;L</th><th></th></tr></thead><tbody>" +
+        (posKeys.map(function (id) {
+          var ps = S.acc.pos[id], sy = N_(id), pr = id === S.sym.id ? p : live[id], pnl = (pr - ps.avg) * ps.q;
+          return "<tr><td><b>" + sy.label + "</b></td><td class='" + (ps.q > 0 ? "up" : "down") + "'>" + (ps.q > 0 ? "Long" : "Short") + "</td><td class='r'>" + Math.abs(ps.q) + "</td><td class='r'>" + fmt(ps.avg, sy.dec) + "</td><td class='r'>" + fmt(pr, sy.dec) + "</td><td class='r'>" + (ps.tp ? fmt(ps.tp, sy.dec) : "-") + " / " + (ps.sl ? fmt(ps.sl, sy.dec) : "-") + "</td><td class='r " + (pnl >= 0 ? "up" : "down") + "'>" + (pnl >= 0 ? "+" : "") + fmt(pnl, 2) + "</td><td class='r'><button type='button' class='btn' data-cpos='" + id + "' style='height:22px;border:1px solid var(--line);font-size:11px'>Close</button></td></tr>";
+        }).join("") || "<tr><td colspan='8' class='empty'>Tidak ada posisi terbuka.</td></tr>") + "</tbody></table>";
+    }
+  }
   window.renderBottomTrade = renderBottomTrade;
-  setInterval(function () { if (!document.hidden && bdMode === "trade") renderBottomTrade(); }, 2000);
+  setInterval(function () { if (!document.hidden && bdMode === "trade") updateBottomTradeLive(); }, 2000);
 })();

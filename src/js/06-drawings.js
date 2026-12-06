@@ -1,6 +1,15 @@
 /* 06-drawings: drawing, undo/redo, range bar */
 /* ---------- drawings ---------- */
 var FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+var FIB_DEF = [
+  [0, "#787b86", true], [0.236, "#f44336", true], [0.382, "#81c784", true], [0.5, "#4caf50", true],
+  [0.618, "#009688", true], [0.786, "#64b5f6", true], [1, "#787b86", true],
+  [1.272, "#2962ff", false], [1.618, "#2962ff", false], [2.618, "#f44336", false], [3.618, "#9c27b0", false], [4.236, "#e91e63", false]
+];
+function fibLevelsOf(d) {
+  if (!d.flv) { d.flv = FIB_DEF.map(function (x) { return { v: x[0], c: x[1], on: x[2] }; }); }
+  return d.flv;
+}
 function tToI(t) {
   var n = bars.length, lo = 0, hi = n - 1, m;
   if (t <= bars[0].t) return (t - bars[0].t) / S.tf.s;
@@ -31,7 +40,10 @@ function pitchLines(a, b, c) {
   var mx = (b.x + c.x) / 2, my = (b.y + c.y) / 2, m = { x: mx - a.x, y: my - a.y };
   return [[a, extendRay(a, { x: mx, y: my }, G.pw)], [b, extendRay(b, { x: b.x + m.x, y: b.y + m.y }, G.pw)], [c, extendRay(c, { x: c.x + m.x, y: c.y + m.y }, G.pw)]];
 }
-function stopOf(d) { return d.p1.p - (d.p2.p - d.p1.p); }
+function stopOf(d) {
+  if (d.p3 && isFinite(d.p3.p)) return d.p3.p;
+  return d.p1.p - (d.p2.p - d.p1.p) * 0.5;
+}
 function drawExtra(d, C, pv, a, b) {
   var t = d.type, c3 = d.p3 ? pxOf(d.p3) : null, col = d.cx || C[d.c || "acc"] || C.acc, i, p;
   if (XT[t]) { drawXT(d, C, a, b, col); return; }
@@ -61,14 +73,28 @@ function drawExtra(d, C, pv, a, b) {
     });
     ctx.globalAlpha = 0.6; ctx.setLineDash([3, 4]); seg(a, b); ctx.globalAlpha = 1;
   } else if ((t === "long" || t === "short") && b) {
-    var yE = a.y, yT = b.y, yS = G.Yp(stopOf(d)), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x, x0 + 70);
-    ctx.globalAlpha = 0.18; ctx.fillStyle = C.up; ctx.fillRect(x0, Math.min(yE, yT), x1 - x0, Math.abs(yT - yE));
-    ctx.fillStyle = C.down; ctx.fillRect(x0, Math.min(yE, yS), x1 - x0, Math.abs(yS - yE)); ctx.globalAlpha = 1;
-    ctx.lineWidth = 1; [yE, yT, yS].forEach(function (y, k) { ctx.strokeStyle = k === 0 ? col : k === 1 ? C.up : C.down; ctx.beginPath(); ctx.moveTo(x0, Math.round(y) + 0.5); ctx.lineTo(x1, Math.round(y) + 0.5); ctx.stroke(); });
-    var gain = d.p2.p - d.p1.p; ctx.font = "11px " + css("--font-mono"); ctx.textAlign = "left"; ctx.fillStyle = C.ink; ctx.textBaseline = "middle";
-    ctx.fillText((t === "long" ? "Long" : "Short") + "  R:R 1:1", x0 + 6, yE + (yT < yE ? 10 : -10));
-    ctx.fillText("Target " + fmt(gain, S.sym.dec) + " (" + (gain / d.p1.p * 100).toFixed(2) + "%)", x0 + 6, yT + (yT < yE ? 10 : -10));
-    ctx.fillText("Stop " + fmtAxis(stopOf(d)), x0 + 6, yS + (yS > yE ? -10 : 10));
+    var sp = stopOf(d);
+    if (!d.p3 && !pv) d.p3 = { t: d.p1.t, p: sp };
+    var yE = a.y, yT = b.y, yS = G.Yp(sp), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x, x0 + 110);
+    var tCol = d.tcol || C.up, sCol = d.scol || C.down, fo = d.fo != null ? d.fo : 0.20;
+    ctx.globalAlpha = fo; ctx.fillStyle = tCol; ctx.fillRect(x0, Math.min(yE, yT), x1 - x0, Math.abs(yT - yE));
+    ctx.fillStyle = sCol; ctx.fillRect(x0, Math.min(yE, yS), x1 - x0, Math.abs(yS - yE)); ctx.globalAlpha = 1;
+    ctx.lineWidth = 1;
+    [[yE, "#787b86"], [yT, tCol], [yS, sCol]].forEach(function (pr) { ctx.strokeStyle = pr[1]; ctx.beginPath(); ctx.moveTo(x0, Math.round(pr[0]) + 0.5); ctx.lineTo(x1, Math.round(pr[0]) + 0.5); ctx.stroke(); });
+    var gain = Math.abs(d.p2.p - d.p1.p), risk = Math.abs(d.p1.p - sp), rr = risk > 1e-9 ? (gain / risk) : 0;
+    var accSz = d.accSz || 100000, riskPct = d.riskPct || 1, qty = risk > 1e-9 ? ((accSz * riskPct / 100) / risk) : 0;
+    var midX = (x0 + x1) / 2;
+    ctx.font = "600 11px " + css("--font-body"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    function posPill(txt, yPos, bg) {
+      var w = ctx.measureText(txt).width + 12;
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(midX - w / 2, yPos - 9, w, 18, 3) : ctx.rect(midX - w / 2, yPos - 9, w, 18); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillText(txt, midX, yPos + 0.5);
+    }
+    posPill("Target: " + fmt(gain, S.sym.dec) + " (" + (gain / d.p1.p * 100).toFixed(2) + "%)", yT + (yT < yE ? -12 : 12), tCol);
+    posPill("Rasio R/R: " + rr.toFixed(2) + (qty > 0 ? "  \u00B7  Qty: " + (qty < 10 ? qty.toFixed(2) : Math.round(qty)) : ""), yE, "#363a45");
+    posPill("Stop: " + fmt(risk, S.sym.dec) + " (" + (risk / d.p1.p * 100).toFixed(2) + "%)", yS + (yS > yE ? 12 : -12), sCol);
+    G.tags.push({ y: yT, text: fmtAxis(d.p2.p), bg: tCol, fg: "#ffffff" });
+    G.tags.push({ y: yS, text: fmtAxis(sp), bg: sCol, fg: "#ffffff" });
   } else if (NP[t] && d.pts) {
     var pp = d.pts.map(pxOf), LB = PLBL[t] || [];
     ctx.lineJoin = "round"; ctx.beginPath();
@@ -142,24 +168,74 @@ function drawOne0(d, C, preview) {
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = d.w || 1.5; ctx.setLineDash(preview ? [5, 4] : d.ls === 1 ? [7, 5] : d.ls === 2 ? [2, 4] : []);
   if (d.type === "trend" && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
   else if (d.type === "ray" && b) { var e = extendRay(a, b, pw); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(e.x, e.y); ctx.stroke(); }
-  else if (d.type === "hline") { ctx.beginPath(); ctx.moveTo(0, a.y); ctx.lineTo(pw, a.y); ctx.stroke(); G.tags.push({ y: a.y, text: fmtAxis(d.p1.p), bg: col, fg: C.bg }); }
-  else if (d.type === "vline") { ctx.beginPath(); ctx.moveTo(a.x, 0); ctx.lineTo(a.x, G.ph); ctx.stroke(); }
-  else if (d.type === "hray") { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(pw, a.y); ctx.stroke(); ctx.beginPath(); ctx.arc(a.x, a.y, 3, 0, 6.3); ctx.fill(); G.tags.push({ y: a.y, text: fmtAxis(d.p1.p), bg: col, fg: C.bg }); }
-  else if (d.type === "cross") { ctx.beginPath(); ctx.moveTo(0, a.y); ctx.lineTo(pw, a.y); ctx.moveTo(a.x, 0); ctx.lineTo(a.x, G.ph); ctx.stroke(); G.tags.push({ y: a.y, text: fmtAxis(d.p1.p), bg: col, fg: C.bg }); }
+  else if (d.type === "hline") {
+    ctx.beginPath(); ctx.moveTo(0, a.y); ctx.lineTo(pw, a.y); ctx.stroke();
+    G.tags.push({ y: a.y, text: fmtAxis(d.p1.p), bg: col, fg: "#ffffff" });
+    if (d.lt) {
+      ctx.save(); ctx.setLineDash([]); ctx.fillStyle = d.lc || col;
+      ctx.font = (d.li ? "italic " : "") + (d.lb ? "700 " : "500 ") + (d.lfs || 12) + "px " + css("--font-body");
+      var tx = d.lh === "left" ? 12 : d.lh === "center" ? pw / 2 : pw - 12;
+      ctx.textAlign = d.lh === "left" ? "left" : d.lh === "center" ? "center" : "right";
+      ctx.textBaseline = d.lv === "bottom" ? "top" : d.lv === "middle" ? "middle" : "bottom";
+      ctx.fillText(d.lt, tx, a.y + (d.lv === "bottom" ? 4 : d.lv === "middle" ? 0 : -4));
+      ctx.restore();
+    }
+  }
+  else if (d.type === "vline") {
+    ctx.beginPath(); ctx.moveTo(a.x, 0); ctx.lineTo(a.x, G.ph); ctx.stroke();
+    if (d.lt) {
+      ctx.save(); ctx.setLineDash([]); ctx.fillStyle = d.lc || col;
+      ctx.font = (d.li ? "italic " : "") + (d.lb ? "700 " : "500 ") + (d.lfs || 12) + "px " + css("--font-body");
+      ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(d.lt, a.x + 6, 12); ctx.restore();
+    }
+  }
+  else if (d.type === "hray") {
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(pw, a.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(a.x, a.y, 3, 0, 6.3); ctx.fill();
+    G.tags.push({ y: a.y, text: fmtAxis(d.p1.p), bg: col, fg: "#ffffff" });
+    if (d.lt) {
+      ctx.save(); ctx.setLineDash([]); ctx.fillStyle = d.lc || col;
+      ctx.font = (d.li ? "italic " : "") + (d.lb ? "700 " : "500 ") + (d.lfs || 12) + "px " + css("--font-body");
+      ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(d.lt, a.x + 8, a.y - 4); ctx.restore();
+    }
+  }
+  else if (d.type === "cross") { ctx.beginPath(); ctx.moveTo(0, a.y); ctx.lineTo(pw, a.y); ctx.moveTo(a.x, 0); ctx.lineTo(a.x, G.ph); ctx.stroke(); G.tags.push({ y: a.y, text: fmtAxis(d.p1.p), bg: col, fg: "#ffffff" }); }
   else if (d.type === "extended" && b) { var x0e = extendRay(b, a, pw), x1e = extendRay(a, b, pw); ctx.beginPath(); ctx.moveTo(x0e.x, x0e.y); ctx.lineTo(x1e.x, x1e.y); ctx.stroke(); }
   else if (d.type === "rect" && b) {
-    ctx.globalAlpha = d.fo != null ? d.fo : 0.13; ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); ctx.globalAlpha = 1;
-    ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    var rx0 = d.extL ? 0 : Math.min(a.x, b.x), rx1 = d.extR ? pw : Math.max(a.x, b.x);
+    var ry0 = Math.min(a.y, b.y), ry1 = Math.max(a.y, b.y);
+    ctx.fillStyle = d.bg || col;
+    ctx.globalAlpha = d.fo != null ? d.fo : 0.16; ctx.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0); ctx.globalAlpha = 1;
+    ctx.strokeStyle = col; ctx.strokeRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+    if (d.mid) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(rx0, (ry0 + ry1) / 2); ctx.lineTo(rx1, (ry0 + ry1) / 2); ctx.stroke(); ctx.restore(); }
+    if (d.lt) {
+      ctx.save(); ctx.setLineDash([]); ctx.fillStyle = d.lc || col;
+      ctx.font = (d.li ? "italic " : "") + (d.lb ? "700 " : "500 ") + (d.lfs || 12) + "px " + css("--font-body");
+      var rtx = d.lh === "left" ? rx0 + 8 : d.lh === "right" ? rx1 - 8 : (rx0 + rx1) / 2;
+      var rty = d.lv === "top" ? ry0 + 8 : d.lv === "bottom" ? ry1 - 8 : (ry0 + ry1) / 2;
+      ctx.textAlign = d.lh === "left" ? "left" : d.lh === "right" ? "right" : "center";
+      ctx.textBaseline = d.lv === "top" ? "top" : d.lv === "bottom" ? "bottom" : "middle";
+      ctx.fillText(d.lt, rtx, rty); ctx.restore();
+    }
   } else if (d.type === "fib" && b) {
-    var xl = Math.min(a.x, b.x), xr = Math.max(a.x, b.x, xl + 90), prevY = null;
-    ctx.font = "11px " + css("--font-mono"); ctx.textBaseline = "bottom"; ctx.textAlign = "left";
-    FIB.forEach(function (lv, li) {
-      var price = d.p2.p + (d.p1.p - d.p2.p) * lv, y = G.Yp(price);
-      if (prevY !== null && li % 2 === 1) { ctx.globalAlpha = d.fo != null ? d.fo * 0.55 : 0.07; ctx.fillRect(xl, Math.min(y, prevY), xr - xl, Math.abs(y - prevY)); ctx.globalAlpha = 1; }
-      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xl, Math.round(y) + 0.5); ctx.lineTo(xr, Math.round(y) + 0.5); ctx.stroke();
-      ctx.fillText(lv + "  (" + fmtAxis(price) + ")", xl + 4, y - 2); prevY = y;
+    var xl = d.extL ? 0 : Math.min(a.x, b.x), xr = d.extR ? pw : Math.max(a.x, b.x, xl + 110);
+    var flvs = fibLevelsOf(d).filter(function (x) { return x.on; }), prevY = null, prevC = null;
+    var pA = d.rev ? d.p1.p : d.p2.p, pB = d.rev ? d.p2.p : d.p1.p;
+    ctx.font = "11px " + css("--font-body"); ctx.textBaseline = "bottom"; ctx.textAlign = "left";
+    flvs.forEach(function (lvObj) {
+      var lv = lvObj.v, lcol = lvObj.c || col, price = pA + (pB - pA) * lv, y = G.Yp(price);
+      if (prevY !== null && (d.fo == null || d.fo > 0)) {
+        ctx.fillStyle = lcol; ctx.globalAlpha = d.fo != null ? d.fo * 0.55 : 0.08;
+        ctx.fillRect(xl, Math.min(y, prevY), xr - xl, Math.abs(y - prevY)); ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = lcol; ctx.fillStyle = lcol; ctx.lineWidth = d.w || 1;
+      ctx.beginPath(); ctx.moveTo(xl, Math.round(y) + 0.5); ctx.lineTo(xr, Math.round(y) + 0.5); ctx.stroke();
+      var lbl = String(lv) + (d.showPx !== false ? " (" + fmtAxis(price) + ")" : "");
+      ctx.fillText(lbl, xl + 4, y - 2);
+      prevY = y; prevC = lcol;
     });
-    ctx.globalAlpha = 0.6; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#787b86"; ctx.globalAlpha = 0.7; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
   } else if (EXTRA[d.type]) { drawExtra(d, C, preview, a, b);
   } else if (d.type === "emoji") {
     ctx.font = (d.fs || 22) + "px " + css("--font-body"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.ch || "\u2B50", a.x, a.y);
@@ -183,6 +259,10 @@ function drawMeasure(m, C) {
   ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(l1, cx, cy + 10); ctx.fillText(l2, cx, cy + 25);
 }
 function handlesOf(d) {
+  if ((d.type === "long" || d.type === "short") && d.p2) {
+    var sp = stopOf(d);
+    return [["p1", pxOf(d.p1)], ["p2", pxOf(d.p2)], ["p3", { x: pxOf(d.p1).x, y: G.Yp(sp) }]];
+  }
   if (THREE[d.type] && d.p3) return [["p1", pxOf(d.p1)], ["p2", pxOf(d.p2)], ["p3", pxOf(d.p3)]];
   if (TWO[d.type] || THREE[d.type]) return [["p1", pxOf(d.p1)], ["p2", pxOf(d.p2)]];
   if (d.type === "hline") return [["body", { x: 18, y: pxOf(d.p1).y }]];
@@ -203,22 +283,13 @@ function drawDrawings(C) {
   if (sel && !sel.lock) handlesOf(sel).forEach(function (h) { ctx.fillStyle = C.bg; ctx.strokeStyle = sel.cx || C[sel.c || "acc"]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h[1].x, h[1].y, HR, 0, 6.3); ctx.fill(); ctx.stroke(); });
   ctx.lineWidth = 1;
 
-  /* alerts + position */
+  /* alerts */
   S.alerts.forEach(function (al) {
     if (al.sym !== S.sym.id || !al.active || S.sty.aLn === false) return;
     var y = G.Yp(al.price); ctx.strokeStyle = C.acc; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(G.pw, Math.round(y) + 0.5); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = "11px " + css("--font-mono"); ctx.fillStyle = C.acc; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText("Alert", 8, y - 3);
     G.tags.push({ y: y, text: fmtAxis(al.price), bg: C.acc, fg: C.bg });
   });
-  var pos = S.acc.pos[S.sym.id];
-  if (pos && pos.q) {
-    var py = G.Yp(pos.avg), pnl = (curPrice() - pos.avg) * pos.q, pc = pnl >= 0 ? C.up : C.down;
-    ctx.strokeStyle = pc; ctx.beginPath(); ctx.moveTo(0, Math.round(py) + 0.5); ctx.lineTo(G.pw, Math.round(py) + 0.5); ctx.stroke();
-    var txt = (pos.q > 0 ? "LONG " : "SHORT ") + Math.abs(pos.q) + "  " + (pnl >= 0 ? "+" : "") + fmt(pnl, 2) + " USD";
-    ctx.font = "11px " + css("--font-mono"); var tw = ctx.measureText(txt).width + 12;
-    ctx.fillStyle = pc; ctx.fillRect(8, py - 17, tw, 16); ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(txt, 14, py - 8.5);
-    G.tags.push({ y: py, text: fmtAxis(pos.avg), bg: pc, fg: "#ffffff" });
-  }
   ctx.restore();
 }
 
