@@ -130,29 +130,33 @@ function dlgOpen(o) {
 
 function openDrawing(id) {
   var d = getD(id); if (!d) return; S.sel = id; syncSel(); draw();
-  var orig = JSON.stringify(d), snapped = false, nm = TN[d.type] || DN[d.type] || d.type, pts = ["p1", "p2", "p3"].filter(function (k) { return d[k]; });
-  var isFill = d.type === "rect" || d.type === "fib" || d.type === "ellipse" || d.type === "channel";
   var isPos = d.type === "long" || d.type === "short";
+  if (isPos && d.p1 && d.p2 && !d.p3) d.p3 = { t: d.p1.t, p: stopOf(d) };
+  var orig = JSON.stringify(d), snapped = false, nm = TN[d.type] || DN[d.type] || d.type, pts = ["p1", "p2", "p3"].filter(function (k) { return d[k]; });
+  var isFill = d.type === "rect" || d.type === "fib" || d.type === "fibext" || d.type === "ellipse" || d.type === "channel";
   dlgOpen({
     title: nm, tab: 0,
     tabs: [
       ["Style", function () {
         var C0 = colors(), sw = PALETTE.map(function (c) { return "<button type='button' class='sw' data-f='c' data-v='" + c + "' aria-label='Color " + c + "' aria-pressed='" + (!d.cx && (d.c || "acc") === c) + "' style='background:var(" + SWATCH[c] + ")'></button>"; }).join("");
-        var h = rowH("Color", sw + colH("cx", d.cx || C0[d.c || "acc"])) + rowH("Thickness", btnsH("w", [1, 1.5, 2, 3, 4], d.w || 1.5)) + rowH("Line style", btnsH("ls", [0, 1, 2], d.ls || 0, ["Solid", "Dashed", "Dotted"]));
+        var wOpts = (d.type === "brush" || d.type === "highlighter") ? [1, 2, 4, 8, 12, 16] : [1, 1.5, 2, 3, 4];
+        var h = rowH("Color", sw + colH("cx", d.cx || C0[d.c || "acc"])) + rowH("Thickness", btnsH("w", wOpts, d.w || 1.5)) + rowH("Line style", btnsH("ls", [0, 1, 2], d.ls || 0, ["Solid", "Dashed", "Dotted"]));
+        if (d.type === "brush" || d.type === "highlighter") h += rowH("Opacity", "<input type='range' min='10' max='100' data-f='fo' value='" + Math.round((d.fo != null ? d.fo : (d.type === "highlighter" ? 0.35 : 1)) * 100) + "'>");
         if (isFill) h += rowH("Background", colH("bg", d.bg || d.cx || C0[d.c || "acc"]) + "<input type='range' min='0' max='70' data-f='fo' value='" + Math.round((d.fo != null ? d.fo : 0.16) * 100) + "'>");
-        if (d.type === "rect") h += rowH("Rectangle", chkH("extL", !!d.extL, "Extend left") + chkH("extR", !!d.extR, "Extend right") + chkH("mid", !!d.mid, "Middle line"));
-        if (d.type === "fib") {
-          var flvs = fibLevelsOf(d);
-          h += rowH("Fib Options", chkH("rev", !!d.rev, "Reverse") + chkH("extL", !!d.extL, "Extend left") + chkH("extR", !!d.extR, "Extend right") + chkH("showPx", d.showPx !== false, "Show prices"));
+        if (d.type === "rect" || d.type === "channel") h += rowH("Options", chkH("extL", !!d.extL, "Extend left") + chkH("extR", !!d.extR, "Extend right") + chkH("mid", d.type === "channel" ? d.mid !== false : !!d.mid, "Middle line"));
+        if (d.type === "fib" || d.type === "fibext") {
+          var flvs = d.type === "fibext" ? fibExtLevelsOf(d) : fibLevelsOf(d);
+          h += rowH("Fib Options", chkH("rev", !!d.rev, "Reverse") + chkH("extL", !!d.extL, "Extend left") + chkH("extR", !!d.extR, "Extend right") + chkH("showPx", d.showPx !== false, "Prices") + chkH("fPct", !!d.fPct, "Levels (%)") + chkH("fTrend", d.fTrend !== false, "Trend line"));
+          h += rowH("Label pos", selH("fPos", [["left", "Left"], ["center", "Center"], ["right", "Right"]], d.fPos || "left"));
           h += rowH("Levels", "<div class='fib-grid'>" + flvs.map(function (lv, idx) {
-            return "<label class='fib-lv'><input type='checkbox' data-f='flvon:" + idx + "'" + (lv.on ? " checked" : "") + "><span>" + lv.v + "</span><input type='color' data-f='flvcol:" + idx + "' value='" + hex(lv.c) + "' style='width:24px;height:18px;margin-left:auto'></label>";
-          }).join("") + "</div>");
+            return "<div class='fib-lv'><input type='checkbox' data-f='flvon:" + idx + "'" + (lv.on ? " checked" : "") + "><input type='number' step='any' data-f='flvval:" + idx + "' value='" + lv.v + "' style='width:62px;padding:3px 5px;font-size:12px'><input type='color' data-f='flvcol:" + idx + "' value='" + hex(lv.c) + "' style='width:24px;height:20px;margin-left:auto'></div>";
+          }).join("") + "</div><button type='button' class='btn' data-f='flvadd' style='margin-top:6px;height:26px;font-size:12px;border:1px solid var(--line)'>+ Tambah level</button>");
         }
         if (isPos) {
           h += rowH("Position Colors", "<span>Target</span>" + colH("tcol", d.tcol || C0.up) + "<span>Stop</span>" + colH("scol", d.scol || C0.down));
           h += rowH("Fill opacity", "<input type='range' min='0' max='60' data-f='fo' value='" + Math.round((d.fo != null ? d.fo : 0.2) * 100) + "'>");
-          h += rowH("Account size", "<input type='number' step='1000' min='100' data-f='accSz' value='" + (d.accSz || 100000) + "'>");
-          h += rowH("Risk (%)", "<input type='number' step='0.25' min='0.1' max='50' data-f='riskPct' value='" + (d.riskPct || 1) + "'>");
+          h += rowH("Account size", "<input type='number' step='any' min='1' data-f='accSz' value='" + (d.accSz || 100000) + "'>");
+          h += rowH("Risk (%)", "<input type='number' step='any' min='0.01' max='100' data-f='riskPct' value='" + (d.riskPct || 1) + "'>");
         }
         if (LINE_T[d.type]) {
           h += rowH("Left end", selH("ea1", [[0, "Normal"], [1, "Arrow"]], d.ea1 ? 1 : 0)) + rowH("Right end", selH("ea2", [[0, "Normal"], [1, "Arrow"]], d.ea2 ? 1 : 0));
@@ -174,11 +178,17 @@ function openDrawing(id) {
         var lbls = isPos ? ["Entry", "Profit (Target)", "Stop Loss"] : ["Point 1", "Point 2", "Point 3"];
         return pts.map(function (k, i) { return rowH(lbls[i] + " price", "<input type='number' step='any' data-f='" + k + ".p' value='" + d[k].p + "'>") + rowH(lbls[i] + " time", "<input type='datetime-local' data-f='" + k + ".t' value='" + toLocal(d[k].t) + "'>"); }).join("") || "<p class='sd-n'>No coordinates.</p>";
       }],
-      ["Visibility", function () { return rowH("Display", chkH("hide", d.hide, "Hide this drawing") + chkH("only", !!d.only, "Show only on the " + S.tf.k + " timeframe") + chkH("lock", d.lock, "Lock (no move or resize)")); }]
+      ["Visibility", function () {
+        var v = d.vis || {};
+        var tfs = [["S", "Detik (Seconds)"], ["m", "Menit (Minutes)"], ["H", "Jam (Hours)"], ["D", "Hari (Days)"], ["W", "Minggu (Weeks)"], ["M", "Bulan (Months)"]];
+        return rowH("Display", chkH("hide", d.hide, "Sembunyikan gambar ini") + chkH("only", !!d.only, "Tampilkan hanya di " + S.tf.k) + chkH("lock", d.lock, "Kunci posisi & ukuran")) +
+          rowH("Timeframes", tfs.map(function (tf) { return chkH("vis:" + tf[0], v[tf[0]] !== false, tf[1]); }).join(""));
+      }]
     ],
-    foot: function () { return "<button type='button' class='btn' data-f='tpl'>Template &#9662;</button><button type='button' class='btn' data-f='clone'>Clone</button><button type='button' class='btn' data-f='del'>Delete</button>"; },
+    foot: function () { return "<button type='button' class='btn' data-f='tpl'>Template &#9662;</button><button type='button' class='btn' data-f='rst'>Reset</button><button type='button' class='btn' data-f='clone'>Clone</button><button type='button' class='btn' data-f='del'>Delete</button>"; },
     set: function (f, v) {
       if (f === "del") { dlgClose(); deleteSel(); return; }
+      if (f === "rst") { delete d.cx; delete d.bg; delete d.fo; delete d.w; delete d.ls; delete d.extL; delete d.extR; delete d.rev; delete d.flv; delete d.vis; delete d.tcol; delete d.scol; d.c = "acc"; syncSel(); return; }
       if (f === "tpl") { var tb = $("[data-f=tpl]", DLG); tplMenu(d, tb, function () { syncSel(); draw(); }); return; }
       if (f === "clone") { dlgClose(); snap(); var n = JSON.parse(JSON.stringify(d)); n.id = "d" + Date.now() + Math.floor(Math.random() * 1000); pts.forEach(function (k) { n[k].p *= 1.002; }); S.drawings[S.sym.id].push(n); S.sel = n.id; syncSel(); save(); return; }
       if (!snapped) { snap(); snapped = true; }
@@ -188,11 +198,15 @@ function openDrawing(id) {
       else if (f === "w") d.w = parseFloat(v); else if (f === "ls") d.ls = parseInt(v, 10);
       else if (f === "fo") d.fo = v / 100; else if (f === "text") d.text = v; else if (f === "fs") d.fs = parseInt(v, 10);
       else if (f === "ea1" || f === "ea2" || f === "ext" || f === "st") d[f] = f === "ea1" || f === "ea2" ? (parseInt(v, 10) === 1) : parseInt(v, 10);
-      else if (f === "mid" || f === "pl" || f === "sa" || f === "lb" || f === "li" || f === "rev" || f === "extL" || f === "extR" || f === "showPx") d[f] = !!v;
-      else if (f.indexOf("flvon:") === 0) { fibLevelsOf(d)[+f.slice(6)].on = !!v; }
-      else if (f.indexOf("flvcol:") === 0) { fibLevelsOf(d)[+f.slice(7)].c = v; }
+      else if (f === "mid" || f === "pl" || f === "sa" || f === "lb" || f === "li" || f === "rev" || f === "extL" || f === "extR" || f === "showPx" || f === "fPct" || f === "fTrend") d[f] = !!v;
+      else if (f === "fPos") d.fPos = v;
+      else if (f === "flvadd") { (d.type === "fibext" ? fibExtLevelsOf(d) : fibLevelsOf(d)).push({ v: -0.272, c: "#2962ff", on: true }); }
+      else if (f.indexOf("flvon:") === 0) { (d.type === "fibext" ? fibExtLevelsOf(d) : fibLevelsOf(d))[+f.slice(6)].on = !!v; }
+      else if (f.indexOf("flvval:") === 0) { var nv = parseFloat(v); if (isFinite(nv)) (d.type === "fibext" ? fibExtLevelsOf(d) : fibLevelsOf(d))[+f.slice(7)].v = nv; }
+      else if (f.indexOf("flvcol:") === 0) { (d.type === "fibext" ? fibExtLevelsOf(d) : fibLevelsOf(d))[+f.slice(7)].c = v; }
       else if (f === "lt" || f === "lc" || f === "sp" || f === "lv" || f === "lh") d[f] = v;
       else if (f === "lfs") d.lfs = parseInt(v, 10);
+      else if (f.indexOf("vis:") === 0) { d.vis = d.vis || {}; d.vis[f.slice(4)] = !!v; }
       else if (f === "hide") d.hide = !!v; else if (f === "lock") d.lock = !!v; else if (f === "only") d.only = v ? S.tf.k : null;
       else if (f.indexOf(".") > 0) { var q = f.split("."); d[q[0]][q[1]] = v; }
       syncSel();
@@ -226,7 +240,7 @@ function openInd(k) {
   });
 }
 
-var BOOLS = { pc: 1, body: 1, border: 1, wick: 1, lastLine: 1, lastLabel: 1, cd: 1, gh: 1, gv: 1, sSym: 1, sOhlc: 1, sChg: 1, sVol: 1, sInd: 1, wm: 1, tPos: 1, tBuy: 1, aLn: 1, aSnd: 1, mkt: 1, dchg: 1, iTit: 1, iInp: 1, iVal: 1, noOv: 1, dow: 1, h12: 1, extZ: 1 };
+var BOOLS = { pc: 1, body: 1, border: 1, wick: 1, lastLine: 1, lastLabel: 1, cd: 1, gh: 1, gv: 1, sSym: 1, sOhlc: 1, sChg: 1, sVol: 1, sInd: 1, wm: 1, tPos: 1, tBuy: 1, aLn: 1, aSnd: 1, mkt: 1, dchg: 1, iTit: 1, iInp: 1, iVal: 1, noOv: 1, dow: 1, h12: 1, extZ: 1, sBrk: 1, bidAsk: 1 };
 function applyStatus() {
   var lg0 = $("#legend"); if (lg0) lg0.style.setProperty("--lgbg", String(S.sty.iBg || 0)); var rb0 = $("#rbar"); if (rb0) { $$("#rbar button").forEach(function (b) { if (["Auto", "Log", "%", "Inv"].indexOf(b.textContent.trim()) >= 0) b.classList.add("scm"); }); rb0.classList.toggle("scm-hover", S.sty.smv === "hover"); rb0.classList.toggle("scm-never", S.sty.smv === "never"); }
   var od0 = $(".order"); if (od0) od0.style.display = S.sty.tBuy === false ? "none" : "";
@@ -267,12 +281,12 @@ function openChart(tn) {
       ["Scales and lines", function () {
         return rowH("Price scale", btnsH("scale", ["auto", "log", "pct"], S.scale, ["Auto", "Log", "%"])) +
           rowH("Scale options", chkH("invert", S.invert, "Invert scale") + chkH("lockScale", S.lockScale, "Lock price scale")) +
-          rowH("Labels", chkH("lastLabel", Q.lastLabel !== false, "Last price label on scale") + chkH("lastLine", Q.lastLine !== false, "Last price line") + chkH("cd", !!Q.cd, "Countdown to bar close") + chkH("hilo", S.hilo, "High and low price labels")) +
+          rowH("Labels", chkH("lastLabel", Q.lastLabel !== false, "Last price label on scale") + chkH("lastLine", Q.lastLine !== false, "Last price line") + chkH("cd", !!Q.cd, "Countdown to bar close") + chkH("hilo", S.hilo, "High and low price labels") + chkH("bidAsk", !!Q.bidAsk, "Bid & Ask lines on chart")) +
           rowH("Scale modes (A and L)", selH("o:smv", [["always", "Always visible"], ["hover", "Visible on mouse over"], ["never", "Always invisible"]], Q.smv || "always")) +
           rowH("Price labels & lines", chkH("noOv", !!Q.noOv, "No overlapping labels")) + rowH("Previous day close", selH("o:pdc", [["hide", "Hidden"], ["line", "Line"]], Q.pdc || "hide")) +
           rowH("Time scale", chkH("dow", Q.dow !== false, "Day of week on labels") + chkH("h12", !!Q.h12, "12-hours time format") + chkH("extZ", !!Q.extZ, "Allow extended zoom out")) +
           rowH("Date format", selH("o:dfmt", [["dmy", "Mon 29 Sep '97"], ["dmyl", "Mon 29 Sep 1997"], ["dmyn", "29/09/1997"], ["mdyn", "09/29/1997"], ["iso", "1997-09-29"]], Q.dfmt || "dmy")) +
-          rowH("Events", chkH("evm", S.events, "Event markers on the time axis")) +
+          rowH("Events", chkH("evm", S.events, "Event markers on the time axis") + chkH("sBrk", !!Q.sBrk, "Session breaks (vertical day dividers)")) +
           rowH("View", "<button type='button' class='btn' data-f='rsty'>Reset price scale</button><button type='button' class='btn' data-f='rview'>Reset chart view</button>");
       }],
       ["Canvas", function () {
@@ -322,8 +336,13 @@ function hitInd(x, y) {
     for (k in L) if (S.ind[k]) for (j = 0; j < L[k].length; j++) { a = ind[L[k][j]]; if (a && a[fi] != null && Math.abs(G.Yp(a[fi]) - y) < 8) return k; }
     return null;
   }
-  var s = G.subs[Math.floor((y - G.mainH) / G.subH)];
-  return s && s.indexOf("cmp") !== 0 ? s : null;
+  for (var si2 = 0; si2 < G.subs.length; si2++) {
+    if (y >= G.subTops[si2] && y <= G.subTops[si2] + G.subHeights[si2]) {
+      var s = G.subs[si2];
+      return s && s.indexOf("cmp") !== 0 ? s : null;
+    }
+  }
+  return null;
 }
 function candleHit(x, y) {
   if (y > G.mainH) return false;

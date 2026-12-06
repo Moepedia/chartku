@@ -1,13 +1,28 @@
 /* 07-render-panes: sub-pane, sumbu, crosshair, orkestrator */
 /* ---------- sub panes ---------- */
+function drawPaneCtrls(k, top, C) {
+  var xClose = G.pw - 22, xMax = G.pw - 44, y = top + 3;
+  ctx.save();
+  ctx.font = "600 12px " + css("--font-body"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  [[xMax, S.maxPane === k ? "\u2922" : "\u26F6", "max"], [xClose, "\u00D7", "rm"]].forEach(function (b) {
+    ctx.fillStyle = C.bg; ctx.globalAlpha = 0.85; ctx.fillRect(b[0], y, 18, 16); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.line; ctx.strokeRect(b[0] + 0.5, y + 0.5, 17, 15);
+    ctx.fillStyle = C.muted; ctx.fillText(b[1], b[0] + 9, y + 8.5);
+    G.paneBtns.push({ k: k, act: b[2], x: b[0], y: y, w: 18, h: 16 });
+  });
+  ctx.restore();
+}
 function drawSubs(C) {
   var pw = G.pw, X = G.X, i, v;
+  G.paneBtns = [];
   G.subs.forEach(function (k, si) {
-    var top = G.mainH + si * G.subH, h = G.subH, padT = 18, ih = h - padT - 4, lo, hi;
+    var top = G.subTops[si], h = G.subHeights[si];
+    if (h < 10) return;
+    var padT = 18, ih = h - padT - 4, lo, hi;
     ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(0, top + 0.5); ctx.lineTo(W, top + 0.5); ctx.stroke();
-    if (k.indexOf("cmp") === 0) { drawCmpPane(+k.slice(3), top, h, C); return; }
-    if (k.indexOf("x:") === 0) { drawXPane(k.slice(2), top, h, C); return; }
-    if (k === "pine") { drawPinePane(top, h, C); return; }
+    if (k.indexOf("cmp") === 0) { drawCmpPane(+k.slice(3), top, h, C); drawPaneCtrls(k, top, C); return; }
+    if (k.indexOf("x:") === 0) { drawXPane(k.slice(2), top, h, C); drawPaneCtrls(k, top, C); return; }
+    if (k === "pine") { drawPinePane(top, h, C); drawPaneCtrls(k, top, C); return; }
     if (k === "rsi" || k === "stoch") { lo = 0; hi = 100; }
     else if (k === "atr") { var mxa = 1e-9; for (i = G.iL; i <= G.iR; i++) if (ind.atr[i] != null && ind.atr[i] > mxa) mxa = ind.atr[i]; lo = 0; hi = mxa * 1.15; }
     else if (k === "adx") { var mxd = 40; for (i = G.iL; i <= G.iR; i++) [ind.adx[i], ind.pdi[i], ind.mdi[i]].forEach(function (q) { if (q != null && q > mxd) mxd = q; }); lo = 0; hi = mxd * 1.1; }
@@ -44,6 +59,7 @@ function drawSubs(C) {
     }
     ctx.restore();
     G.panes.push({ k: k, top: top, h: h, Y2: Y2, lo: lo, hi: hi, ticks: ticks, padT: padT, ih: ih });
+    drawPaneCtrls(k, top, C);
   });
 }
 

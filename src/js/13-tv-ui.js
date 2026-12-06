@@ -302,7 +302,7 @@
     var sep = document.createElement("span"); sep.className = "sepv"; rail.appendChild(sep);
     var btn = document.createElement("button"); btn.type = "button"; btn.id = "favRailBtn";
     btn.title = "Tampilkan Toolbar Alat Gambar Favorit"; btn.setAttribute("aria-label", "Toolbar favorit"); btn.setAttribute("aria-pressed", "false");
-    btn.innerHTML = "<svg viewBox='0 0 22 22'><path d='M11 3.5l2.3 4.7 5.2.7-3.8 3.6.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.6 5.2-.7z'/></svg>";
+    btn.innerHTML = "<svg viewBox='0 0 28 28'><path d='M14 6l2.4 5 5.6.8-4 3.9.9 5.5L14 18.6l-4.9 2.6.9-5.5-4-3.9 5.6-.8z'/></svg>";
     btn.addEventListener("click", function () { toggleFavBar(); });
     rail.appendChild(btn);
   }, 0);

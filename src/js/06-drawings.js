@@ -35,6 +35,15 @@ var PLBL = { xabcd: ["X", "A", "B", "C", "D"], abcd: ["A", "B", "C", "D"], trian
 var TWO = { trend: 1, ray: 1, extended: 1, rect: 1, fib: 1, arrow: 1, fibext: 1, ellipse: 1, long: 1, short: 1 };
 var THREE = { channel: 1, pitch: 1 };
 var FIBX = [0, 0.618, 1, 1.272, 1.618, 2, 2.618];
+var FIBX_DEF = [
+  [0, "#787b86", true], [0.236, "#f44336", false], [0.382, "#81c784", false], [0.5, "#4caf50", false],
+  [0.618, "#009688", true], [0.786, "#64b5f6", false], [1, "#787b86", true],
+  [1.272, "#2962ff", true], [1.618, "#2962ff", true], [2, "#9c27b0", true], [2.618, "#f44336", true], [3.618, "#e91e63", false]
+];
+function fibExtLevelsOf(d) {
+  if (!d.flv) { d.flv = FIBX_DEF.map(function (x) { return { v: x[0], c: x[1], on: x[2] }; }); }
+  return d.flv;
+}
 function channelOff(a, b, c) { var dx = b.x - a.x, yl = dx ? a.y + (b.y - a.y) * (c.x - a.x) / dx : a.y; return c.y - yl; }
 function pitchLines(a, b, c) {
   var mx = (b.x + c.x) / 2, my = (b.y + c.y) / 2, m = { x: mx - a.x, y: my - a.y };
@@ -52,26 +61,40 @@ function drawExtra(d, C, pv, a, b) {
     seg(a, b); var an = Math.atan2(b.y - a.y, b.x - a.x), hl = 11;
     ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - hl * Math.cos(an - 0.45), b.y - hl * Math.sin(an - 0.45)); ctx.lineTo(b.x - hl * Math.cos(an + 0.45), b.y - hl * Math.sin(an + 0.45)); ctx.closePath(); ctx.fill();
   } else if (t === "brush" && d.pts) {
-    ctx.lineJoin = "round"; ctx.beginPath(); d.pts.forEach(function (q, k) { p = pxOf(q); if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = d.fo != null ? d.fo : 1; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); d.pts.forEach(function (q, k) { p = pxOf(q); if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke(); ctx.restore();
   } else if (t === "ellipse" && b) {
     ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2 || 1, Math.abs(b.y - a.y) / 2 || 1, 0, 0, 6.2832);
-    ctx.globalAlpha = 0.13; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+    ctx.fillStyle = d.bg || col; ctx.globalAlpha = d.fo != null ? d.fo : 0.14; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
   } else if (t === "channel" && b) {
-    var off = c3 ? channelOff(a, b, c3) : 0, a2 = { x: a.x, y: a.y + off }, b2 = { x: b.x, y: b.y + off };
-    if (c3) { ctx.globalAlpha = 0.08; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(a2.x, a2.y); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
-    seg(a, b); if (c3) { seg(a2, b2); ctx.setLineDash([4, 4]); ctx.globalAlpha = 0.6; seg({ x: a.x, y: a.y + off / 2 }, { x: b.x, y: b.y + off / 2 }); ctx.globalAlpha = 1; ctx.setLineDash([]); }
+    var off = c3 ? channelOff(a, b, c3) : 0;
+    var ca = d.extL ? extendRay(b, a, G.pw) : a, cb = d.extR ? extendRay(a, b, G.pw) : b;
+    var a2 = { x: ca.x, y: ca.y + off }, b2 = { x: cb.x, y: cb.y + off };
+    if (c3) { ctx.fillStyle = d.bg || col; ctx.globalAlpha = d.fo != null ? d.fo : 0.10; ctx.beginPath(); ctx.moveTo(ca.x, ca.y); ctx.lineTo(cb.x, cb.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(a2.x, a2.y); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+    seg(ca, cb); if (c3) { seg(a2, b2); if (d.mid !== false) { ctx.setLineDash([4, 4]); ctx.globalAlpha = 0.65; seg({ x: ca.x, y: ca.y + off / 2 }, { x: cb.x, y: cb.y + off / 2 }); ctx.globalAlpha = 1; ctx.setLineDash([]); } }
   } else if (t === "pitch" && b) {
     if (!c3) { seg(a, b); return; }
     var L3 = pitchLines(a, b, c3);
     ctx.globalAlpha = 0.07; ctx.beginPath(); ctx.moveTo(L3[1][0].x, L3[1][0].y); ctx.lineTo(L3[1][1].x, L3[1][1].y); ctx.lineTo(L3[2][1].x, L3[2][1].y); ctx.lineTo(L3[2][0].x, L3[2][0].y); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     L3.forEach(function (l, k) { ctx.lineWidth = k === 0 ? (d.w || 1.5) : 1; seg(l[0], l[1]); }); ctx.lineWidth = d.w || 1.5; seg(b, c3);
   } else if (t === "fibext" && b) {
-    var xl = Math.min(a.x, b.x); ctx.font = "11px " + css("--font-mono"); ctx.textBaseline = "bottom"; ctx.textAlign = "left";
-    FIBX.forEach(function (lv) {
-      var price = d.p1.p + (d.p2.p - d.p1.p) * lv, y = G.Yp(price); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xl, Math.round(y) + 0.5); ctx.lineTo(G.pw, Math.round(y) + 0.5); ctx.stroke();
-      ctx.fillText(lv + "  (" + fmtAxis(price) + ")", xl + 4, y - 2);
+    var xl = d.extL ? 0 : Math.min(a.x, b.x), xr = d.extR !== false ? G.pw : Math.max(a.x, b.x, xl + 110);
+    var flvsX = fibExtLevelsOf(d).filter(function (x) { return x.on; }).slice().sort(function (u, v) { return u.v - v.v; }), prevYX = null;
+    var pAX = d.rev ? d.p2.p : d.p1.p, pBX = d.rev ? d.p1.p : d.p2.p;
+    var fPosX = d.fPos || "left", fXX = fPosX === "right" ? xr - 4 : fPosX === "center" ? (xl + xr) / 2 : xl + 4;
+    ctx.font = "11px " + css("--font-body"); ctx.textBaseline = "bottom"; ctx.textAlign = fPosX;
+    flvsX.forEach(function (lvObj) {
+      var lv = lvObj.v, lcol = lvObj.c || col, price = pAX + (pBX - pAX) * lv, y = G.Yp(price);
+      if (prevYX !== null && (d.fo == null || d.fo > 0)) {
+        ctx.fillStyle = lcol; ctx.globalAlpha = d.fo != null ? d.fo * 0.55 : 0.08;
+        ctx.fillRect(xl, Math.min(y, prevYX), xr - xl, Math.abs(y - prevYX)); ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = lcol; ctx.fillStyle = lcol; ctx.lineWidth = d.w || 1;
+      ctx.beginPath(); ctx.moveTo(xl, Math.round(y) + 0.5); ctx.lineTo(xr, Math.round(y) + 0.5); ctx.stroke();
+      var lvStr = d.fPct ? (lv * 100).toFixed(1) + "%" : String(lv);
+      ctx.fillText(lvStr + (d.showPx !== false ? " (" + fmtAxis(price) + ")" : ""), fXX, y - 2);
+      prevYX = y;
     });
-    ctx.globalAlpha = 0.6; ctx.setLineDash([3, 4]); seg(a, b); ctx.globalAlpha = 1;
+    if (d.fTrend !== false) { ctx.strokeStyle = "#787b86"; ctx.globalAlpha = 0.65; ctx.setLineDash([3, 4]); seg(a, b); ctx.globalAlpha = 1; }
   } else if ((t === "long" || t === "short") && b) {
     var sp = stopOf(d);
     if (!d.p3 && !pv) d.p3 = { t: d.p1.t, p: sp };
@@ -159,7 +182,7 @@ function wireExtras() {
 }
 
 function drawOne(d, C, preview) {
-  if (d.hide || (d.only && d.only !== S.tf.k)) return;
+  if (d.hide || (d.only && d.only !== S.tf.k) || (d.vis && d.vis[S.tf.u] === false)) return;
   drawOne0(d, C, preview);
   if (LINE_T[d.type] && d.p2) { var lc = d.cx || C[d.c || "acc"] || C.acc; ctx.strokeStyle = lc; ctx.fillStyle = lc; ctx.lineWidth = d.w || 1.5; ctx.setLineDash(preview ? [5, 4] : d.ls === 1 ? [7, 5] : d.ls === 2 ? [2, 4] : []); drawLineOpts(d, pxOf(d.p1), pxOf(d.p2), lc, C); ctx.setLineDash([]); }
 }
@@ -219,9 +242,10 @@ function drawOne0(d, C, preview) {
     }
   } else if (d.type === "fib" && b) {
     var xl = d.extL ? 0 : Math.min(a.x, b.x), xr = d.extR ? pw : Math.max(a.x, b.x, xl + 110);
-    var flvs = fibLevelsOf(d).filter(function (x) { return x.on; }), prevY = null, prevC = null;
+    var flvs = fibLevelsOf(d).filter(function (x) { return x.on; }).slice().sort(function (u, v) { return u.v - v.v; }), prevY = null;
     var pA = d.rev ? d.p1.p : d.p2.p, pB = d.rev ? d.p2.p : d.p1.p;
-    ctx.font = "11px " + css("--font-body"); ctx.textBaseline = "bottom"; ctx.textAlign = "left";
+    var fPos = d.fPos || "left", fX = fPos === "right" ? xr - 4 : fPos === "center" ? (xl + xr) / 2 : xl + 4;
+    ctx.font = "11px " + css("--font-body"); ctx.textBaseline = "bottom"; ctx.textAlign = fPos;
     flvs.forEach(function (lvObj) {
       var lv = lvObj.v, lcol = lvObj.c || col, price = pA + (pB - pA) * lv, y = G.Yp(price);
       if (prevY !== null && (d.fo == null || d.fo > 0)) {
@@ -230,12 +254,15 @@ function drawOne0(d, C, preview) {
       }
       ctx.strokeStyle = lcol; ctx.fillStyle = lcol; ctx.lineWidth = d.w || 1;
       ctx.beginPath(); ctx.moveTo(xl, Math.round(y) + 0.5); ctx.lineTo(xr, Math.round(y) + 0.5); ctx.stroke();
-      var lbl = String(lv) + (d.showPx !== false ? " (" + fmtAxis(price) + ")" : "");
-      ctx.fillText(lbl, xl + 4, y - 2);
-      prevY = y; prevC = lcol;
+      var lvStr = d.fPct ? (lv * 100).toFixed(1) + "%" : String(lv);
+      var lbl = lvStr + (d.showPx !== false ? " (" + fmtAxis(price) + ")" : "");
+      ctx.fillText(lbl, fX, y - 2);
+      prevY = y;
     });
-    ctx.strokeStyle = "#787b86"; ctx.globalAlpha = 0.7; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
+    if (d.fTrend !== false) {
+      ctx.strokeStyle = "#787b86"; ctx.globalAlpha = 0.7; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
+    }
   } else if (EXTRA[d.type]) { drawExtra(d, C, preview, a, b);
   } else if (d.type === "emoji") {
     ctx.font = (d.fs || 22) + "px " + css("--font-body"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.ch || "\u2B50", a.x, a.y);
@@ -273,6 +300,11 @@ function drawDrawings(C) {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, G.pw, G.ph); ctx.clip();
   var list = S.hideD ? [] : (S.drawings[S.sym.id] || []);
   list.forEach(function (d) { drawOne(d, C, false); });
+  if (drag && drag.kind === "boxzoom") {
+    var zx = Math.min(drag.x0, drag.x1), zy = Math.min(drag.y0, drag.y1), zw = Math.abs(drag.x1 - drag.x0), zh = Math.abs(drag.y1 - drag.y0);
+    ctx.fillStyle = C.acc; ctx.globalAlpha = 0.14; ctx.fillRect(zx, zy, zw, zh); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.acc; ctx.lineWidth = 1; ctx.strokeRect(zx + 0.5, zy + 0.5, zw, zh);
+  }
   if (drag && drag.kind === "brush") drawOne({ type: drag.hl ? "highlighter" : "brush", pts: drag.pts, p1: drag.pts[0], c: "acc", w: 1.5 }, C, true);
   if (S.pend && S.cx !== null && S.cx < G.pw && S.tool !== "text") {
     var p2 = toPt(S.cx, S.cy);

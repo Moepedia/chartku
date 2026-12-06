@@ -1,26 +1,41 @@
 /* 08-tools-input: toolbar alat, hit-test, pointer, seleksi */
 /* ---------- tools rail ---------- */
 var ICONS = {
-  dotcur: "<circle cx='11' cy='11' r='2.6' fill='currentColor'/>", arrowcur: "<path d='M6 4l10 7-4.5 1.2L9.5 17z'/>",
-  cursor: "<path d='M11 3v5M11 14v5M3 11h5M14 11h5' stroke-dasharray='2 1.5'/><circle cx='11' cy='11' r='1.1' fill='currentColor'/>", trend: "<path d='M4 17L17 5'/><circle cx='4' cy='17' r='1.8'/><circle cx='17' cy='5' r='1.8'/>",
-  ray: "<path d='M4 16L19 6'/><circle cx='4' cy='16' r='1.8'/><path d='M15 5l4 1-1 4'/>", hline: "<path d='M3 10h14'/><circle cx='10' cy='10' r='1.8'/>",
-  vline: "<path d='M10 3v14'/><circle cx='10' cy='10' r='1.8'/>", rect: "<rect x='4' y='5' width='13' height='10' rx='1'/>",
-  fib: "<path d='M3 4h15M3 9h15M3 14h15M3 19h15'/><path d='M5 18L16 5' stroke-dasharray='2 2'/>", text: "<path d='M5 5h12M11 5v13'/>",
-  measure: "<path d='M4 16L16 4M4 16l3 0M4 16l0-3M16 4l-3 0M16 4l0 3'/>",
-  arrow: "<path d='M4 17L17 5M17 5h-6M17 5v6'/>", channel: "<path d='M3 14L17 6M3 19L17 11'/><path d='M3 14v5M17 6v5' stroke-dasharray='2 2'/>",
-  pitch: "<path d='M4 17L18 6M4 17L18 12M4 17L12 4'/>", ellipse: "<ellipse cx='11' cy='11' rx='7' ry='5'/>", fibext: "<path d='M3 5h15M3 9h15M3 13h15M3 18h15'/><path d='M4 17L10 9' stroke-dasharray='2 2'/>",
-  long: "<rect x='4' y='4' width='13' height='7'/><rect x='4' y='11' width='13' height='6'/><path d='M4 11h13'/>", short: "<rect x='4' y='5' width='13' height='6'/><rect x='4' y='11' width='13' height='7'/><path d='M4 11h13'/>",
-  brush: "<path d='M4 17c2-1 2-4 5-4s1 3 4 2 3-8 5-9'/>",
-  extended: "<path d='M2 18L20 4'/><circle cx='8' cy='13.4' r='1.8'/><circle cx='14.5' cy='8.3' r='1.8'/>", hray: "<path d='M4 11h15'/><circle cx='4' cy='11' r='1.8'/><path d='M16 8l3 3-3 3'/>",
-  cross: "<path d='M3 11h16M11 3v16'/><circle cx='11' cy='11' r='1.8'/>", eraser: "<path d='M7.5 18H17M4.5 13.5l7.5-7.5 4.5 4.5-6 6H7.5z'/><path d='M8.5 9.5l4.5 4.5'/>",
-  keep: "<path d='M4 17l1.5-4.5L14 4l3.5 3.5-8.5 8.5z'/><path d='M12 6l3.5 3.5'/><path d='M4 20h14'/>", eye: "<path d='M2 11s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z'/><circle cx='11' cy='11' r='2.5'/>", magnet: "<path d='M5 4v7a5 5 0 0 0 10 0V4M5 7h4M11 7h4'/>", trash: "<path d='M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11'/>",
-  lock: "<rect x='5' y='10' width='12' height='9' rx='1.5'/><path d='M8 10V7a3 3 0 0 1 6 0v3'/>",
-  emoji: "<circle cx='11' cy='11' r='7.5'/><path d='M8.2 9.6h.01M13.8 9.6h.01M8 13.4c1.8 1.7 4.2 1.7 6 0'/>",
-  xabcd: "<path d='M3 16L7.5 5l4.5 8L16 4l3 13'/>", abcd: "<path d='M4 15L9 5l5 9 5-10'/>",
-  triangle: "<path d='M4 14L9 6l5 7 5-9'/><path d='M4 18h15' stroke-dasharray='2 2'/>",
-  hs: "<path d='M3 16l3-6 3 3 3-7 3 5 3-2 2 3'/>",
-  elliott: "<path d='M3 18l3-9 3 4 3-9 3 5 4-5'/><path d='M3 18h16' stroke-dasharray='2 2'/>",
-  drives: "<path d='M4 18L8 8l4 6 4-9'/><path d='M8 8l8-3' stroke-dasharray='2 2'/>"
+  cursor: "<path d='M14 4v7.5M14 16.5V24M4 14h7.5M16.5 14H24' stroke-dasharray='2.2 1.8'/><circle cx='14' cy='14' r='1.2' fill='currentColor' stroke='none'/>",
+  dotcur: "<circle cx='14' cy='14' r='2.8' fill='currentColor' stroke='none'/>",
+  arrowcur: "<path d='M9 6l11 8.5-5 1.2-2.2 5.3z'/>",
+  eraser: "<path d='M8.5 22H21M5.5 16.5l8.8-8.8 5.4 5.4-7.2 7.2H8.5zM10.5 11.5l5.4 5.4'/>",
+  trend: "<path d='M7.5 20.5L20.5 7.5'/><circle cx='6' cy='22' r='2' fill='var(--panel)'/><circle cx='22' cy='6' r='2' fill='var(--panel)'/>",
+  ray: "<path d='M7.5 20.5L23 6'/><circle cx='6' cy='22' r='2' fill='var(--panel)'/><circle cx='15' cy='13.5' r='1.8' fill='var(--panel)'/>",
+  extended: "<path d='M4 23L24 5'/><circle cx='10.5' cy='17.2' r='1.8' fill='var(--panel)'/><circle cx='17.5' cy='10.8' r='1.8' fill='var(--panel)'/>",
+  arrow: "<path d='M6 22L21.5 6.5M15 6.5h6.5V13'/>",
+  hline: "<path d='M4 14h20'/><circle cx='14' cy='14' r='2' fill='var(--panel)'/>",
+  hray: "<path d='M8 14h16'/><circle cx='6' cy='14' r='2' fill='var(--panel)'/>",
+  vline: "<path d='M14 4v20'/><circle cx='14' cy='14' r='2' fill='var(--panel)'/>",
+  cross: "<path d='M4 14h20M14 4v20'/><circle cx='14' cy='14' r='2' fill='var(--panel)'/>",
+  channel: "<path d='M5 17L21 7M7 22L23 12'/><circle cx='5' cy='17' r='1.6' fill='var(--panel)'/><circle cx='21' cy='7' r='1.6' fill='var(--panel)'/><circle cx='15' cy='17' r='1.6' fill='var(--panel)'/>",
+  pitch: "<path d='M6 22L22 6M10 10l12-2M18 18l-2 12'/><circle cx='6' cy='22' r='1.6' fill='var(--panel)'/><circle cx='11' cy='11' r='1.6' fill='var(--panel)'/><circle cx='17' cy='17' r='1.6' fill='var(--panel)'/>",
+  fib: "<path d='M4 6.5h20M4 11.5h20M4 16.5h20M4 21.5h20'/><circle cx='8' cy='11.5' r='1.8' fill='var(--panel)'/><circle cx='20' cy='16.5' r='1.8' fill='var(--panel)'/>",
+  fibext: "<path d='M4 6h20M4 11h20M4 16h20M4 22h20'/><path d='M6 21l6-10 5 5' stroke-dasharray='2 2'/>",
+  xabcd: "<path d='M5 20L9.5 8l4.5 8L18.5 7 23 21'/><circle cx='5' cy='20' r='1.7' fill='var(--panel)'/><circle cx='9.5' cy='8' r='1.7' fill='var(--panel)'/><circle cx='14' cy='16' r='1.7' fill='var(--panel)'/><circle cx='18.5' cy='7' r='1.7' fill='var(--panel)'/><circle cx='23' cy='21' r='1.7' fill='var(--panel)'/>",
+  abcd: "<path d='M5 19L11 7l6 11 6-12'/><circle cx='5' cy='19' r='1.6' fill='var(--panel)'/><circle cx='11' cy='7' r='1.6' fill='var(--panel)'/><circle cx='17' cy='18' r='1.6' fill='var(--panel)'/><circle cx='23' cy='6' r='1.6' fill='var(--panel)'/>",
+  triangle: "<path d='M5 18L11 8l6 8 6-10'/><path d='M5 22h18' stroke-dasharray='2 2'/>",
+  hs: "<path d='M4 20l4-8 3 4 3-9 3 7 3-3 4 9'/>",
+  elliott: "<path d='M4 22l4-11 4 5 4-11 4 6 4-6'/>",
+  drives: "<path d='M5 22l5-12 5 7 5-11'/>",
+  long: "<path d='M5 7h18M5 14h18M5 21h18M8 7v14'/><circle cx='8' cy='7' r='1.7' fill='var(--panel)'/><circle cx='8' cy='14' r='1.7' fill='var(--panel)'/><circle cx='8' cy='21' r='1.7' fill='var(--panel)'/>",
+  short: "<path d='M5 7h18M5 14h18M5 21h18M20 7v14'/><circle cx='20' cy='7' r='1.7' fill='var(--panel)'/><circle cx='20' cy='14' r='1.7' fill='var(--panel)'/><circle cx='20' cy='21' r='1.7' fill='var(--panel)'/>",
+  brush: "<path d='M18.5 5.5l4 4-9.5 9.5c-1.5 1.5-4.5 2-6.5 2 .5-2 1-4.5 2.5-6z'/><path d='M15 9l4 4'/>",
+  rect: "<rect x='5' y='7' width='18' height='14' rx='1'/><circle cx='5' cy='7' r='1.7' fill='var(--panel)'/><circle cx='23' cy='21' r='1.7' fill='var(--panel)'/>",
+  ellipse: "<ellipse cx='14' cy='14' rx='9' ry='6.5'/>",
+  text: "<path d='M8 7h12M8 7v2.8M20 7v2.8M14 7v14M11 21h6'/>",
+  emoji: "<circle cx='14' cy='14' r='9'/><circle cx='10.8' cy='12' r='1' fill='currentColor' stroke='none'/><circle cx='17.2' cy='12' r='1' fill='currentColor' stroke='none'/><path d='M10.2 16.5c1.8 2 5.8 2 7.6 0'/>",
+  measure: "<path d='M6 18.5L18.5 6l3.5 3.5L9.5 22zM10.5 14l2 2M13.5 11l2 2M16.5 8l1.5 1.5'/>",
+  keep: "<path d='M5.5 20.5l1.5-5L17 5.5l4 4-10 10zM14.5 8l4 4'/><rect x='16' y='18' width='6.5' height='5' rx='1'/><path d='M17.5 18v-1.5a1.8 1.8 0 0 1 3.5 0V18'/>",
+  magnet: "<path d='M8 6v9a6 6 0 0 0 12 0V6M8 10h4M16 10h4'/>",
+  lock: "<rect x='7' y='13' width='14' height='10' rx='2'/><path d='M10 13V9.5a4 4 0 0 1 8 0V13'/><circle cx='14' cy='18' r='1.2' fill='currentColor' stroke='none'/>",
+  eye: "<path d='M3.5 14s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S3.5 14 3.5 14z'/><circle cx='14' cy='14' r='3'/>",
+  trash: "<path d='M6 8h16M11 8V5.5h6V8M8.5 8l1 14h9l1-14M12 12v7M16 12v7'/>"
 };
 var TN = { dotcur: "Dot", arrowcur: "Arrow", cursor: "Cross cursor", eraser: "Eraser", trend: "Trend line", ray: "Ray", extended: "Extended line", arrow: "Arrow", hline: "Horizontal line", hray: "Horizontal ray", vline: "Vertical line", cross: "Cross line", channel: "Parallel channel", pitch: "Andrews pitchfork", fib: "Fib retracement", fibext: "Fib extension", rect: "Rectangle", ellipse: "Ellipse", brush: "Brush", long: "Long position", short: "Short position", measure: "Measure", text: "Text note", emoji: "Icon", xabcd: "XABCD pattern", abcd: "ABCD pattern", triangle: "Triangle pattern", hs: "Head and shoulders", elliott: "Elliott impulse wave", drives: "Three drives" };
 var TK = { cursor: "Esc", trend: "Alt+T", hline: "Alt+H", vline: "Alt+V", hray: "Alt+J", fib: "Alt+F", rect: "Alt+Shift+R", cross: "Alt+C", eraser: "Alt+E" };
@@ -31,14 +46,18 @@ var GROUPS = [
   { id: "fib", name: "Gann and Fibonacci tools", tools: ["fib", "fibext"] },
   { id: "pat", name: "Patterns", tools: ["xabcd", "abcd", "triangle", "hs", "elliott", "drives"] },
   { id: "fore", name: "Forecast and measurement tools", tools: ["long", "short", "measure"] },
-  { id: "shape", name: "Geometric shapes", tools: ["rect", "ellipse", "brush"] },
+  { id: "shape", name: "Geometric shapes", tools: ["brush", "rect", "ellipse"] },
   { id: "note", name: "Annotation tools", tools: ["text"] },
   { id: "icons", name: "Icons", tools: ["emoji"] }
 ];
 function grpById(id) { return GROUPS.filter(function (g) { return g.id === id; })[0]; }
 function grpOfTool(t) { return GROUPS.filter(function (g) { return g.tools.indexOf(t) >= 0; })[0]; }
 function grpCur(g) { var c = S.gcur[g.id]; return g.tools.indexOf(c) >= 0 ? c : g.tools[0]; }
-function svgI(t) { return "<svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS[t] + "</svg>"; }
+var ICONS28 = { cursor: 1, dotcur: 1, arrowcur: 1, eraser: 1, trend: 1, ray: 1, extended: 1, arrow: 1, hline: 1, hray: 1, vline: 1, cross: 1, channel: 1, pitch: 1, fib: 1, fibext: 1, xabcd: 1, abcd: 1, triangle: 1, hs: 1, elliott: 1, drives: 1, long: 1, short: 1, brush: 1, rect: 1, ellipse: 1, text: 1, emoji: 1, measure: 1, keep: 1, magnet: 1, lock: 1, eye: 1, trash: 1 };
+function iconVB(t) { return ICONS28[t] ? "0 0 28 28" : "0 0 22 22"; }
+function svgI(t) {
+  return "<svg viewBox='" + iconVB(t) + "' aria-hidden='true'>" + (ICONS[t] || "") + "</svg>";
+}
 var HINTS = { dotcur: "Dot cursor: selects and moves drawings.", arrowcur: "Arrow cursor: selects and moves drawings.", eraser: "Click or tap a drawing to erase it.", extended: "Click the first point, then a second point. The line extends both ways.", hray: "Click to place a horizontal ray that runs to the right.", cross: "Click to place a cross line (horizontal and vertical).", arrow: "Click the tail, then the head.", channel: "Click two points for the trend, then a third to set the channel width.", pitch: "Click the pivot, then the two swing points.", ellipse: "Click one corner, then the opposite corner.", fibext: "Click the swing start, then the swing end.", long: "Click the entry, then the target. Stop is mirrored (1:1).", short: "Click the entry, then the target. Stop is mirrored (1:1).", brush: "Press and drag to draw freehand.", cursor: "Drag to pan, pinch or scroll to zoom, double-click or double-tap a drawing, indicator or candle for its settings (empty area: chart settings). Tap a drawing to select it. Right-click or press and hold for chart actions.", trend: "Click the start point, then click the end point.", ray: "Click the start point, then a second point to set direction.",
   hline: "Click to place a horizontal line.", vline: "Click to place a vertical line.", rect: "Click one corner, then the opposite corner.", fib: "Click the swing start, then the swing end.", text: "Click where the note goes, type, press Enter.", measure: "Click the start, then the end to measure price, bars and time.", emoji: "Click to place the selected icon.", xabcd: "Click the five points: X, A, B, C, D.", abcd: "Click the four points: A, B, C, D.", triangle: "Click the five points: A, B, C, D, E.", hs: "Click the seven points of the head and shoulders.", elliott: "Click the six points: 0 through 5.", drives: "Click the five points: 0 through 4." };
 function buildRail() {
@@ -48,13 +67,14 @@ function buildRail() {
     if (g.id === "cur" || g.id === "icons") h += "<span class='sepv'></span>";
   });
   h += "<button type='button' id='measureBtn' data-tool='measure' title='Penggaris / Ukur' aria-label='Ukur'>" + svgI("measure") + "</button>";
-  h += "<button type='button' id='zoomIn' title='Perbesar' aria-label='Perbesar'><svg viewBox='0 0 22 22' aria-hidden='true'><circle cx='10' cy='10' r='6.5'/><path d='M15 15l4 4M7.5 10h5M10 7.5v5'/></svg></button>";
+  h += "<button type='button' id='zoomIn' title='Perbesar area (Box Zoom)' aria-label='Perbesar' aria-pressed='false'><svg viewBox='0 0 28 28' aria-hidden='true'><circle cx='12.5' cy='12.5' r='6.5'/><path d='M17.5 17.5L23 23M9.5 12.5h6M12.5 9.5v6'/></svg></button>";
+  h += "<button type='button' id='zoomOut' hidden title='Perkecil' aria-label='Perkecil'><svg viewBox='0 0 28 28' aria-hidden='true'><circle cx='12.5' cy='12.5' r='6.5'/><path d='M17.5 17.5L23 23M9.5 12.5h6'/></svg></button>";
   h += "<span class='sepv'></span>";
-  h += "<button type='button' id='magnet' title='Magnet: snap ke OHLC' aria-label='Magnet' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.magnet + "</svg></button>";
+  h += "<button type='button' id='magnet' title='Magnet: snap ke OHLC' aria-label='Magnet' aria-pressed='false'><svg viewBox='0 0 28 28' aria-hidden='true'>" + ICONS.magnet + "</svg></button>";
   h += "<button type='button' id='keepBtn' title='Tetap dalam mode gambar' aria-label='Stay in drawing mode' aria-pressed='false'>" + svgI("keep") + "</button>";
-  h += "<button type='button' id='lockDr' title='Kunci semua gambar' aria-label='Lock all drawings' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.lock + "</svg></button>";
-  h += "<button type='button' id='hideDr' title='Sembunyikan semua gambar' aria-label='Hide drawings' aria-pressed='false'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.eye + "</svg></button>";
-  h += "<button type='button' id='clearD' title='Hapus semua gambar' aria-label='Remove all drawings'><svg viewBox='0 0 22 22' aria-hidden='true'>" + ICONS.trash + "</svg></button>";
+  h += "<button type='button' id='lockDr' title='Kunci semua gambar' aria-label='Lock all drawings' aria-pressed='false'><svg viewBox='0 0 28 28' aria-hidden='true'>" + ICONS.lock + "</svg></button>";
+  h += "<button type='button' id='hideDr' title='Sembunyikan semua gambar' aria-label='Hide drawings' aria-pressed='false'><svg viewBox='0 0 28 28' aria-hidden='true'>" + ICONS.eye + "</svg></button>";
+  h += "<button type='button' id='clearD' title='Hapus semua gambar' aria-label='Remove all drawings'><svg viewBox='0 0 28 28' aria-hidden='true'>" + ICONS.trash + "</svg></button>";
   $("#rail").innerHTML = h;
   var rail = $("#rail"), lpT = null, lpFired = false, lpX = 0, lpY = 0;
   function cancelLp() { clearTimeout(lpT); lpT = null; }
@@ -78,8 +98,12 @@ function buildRail() {
     }
     else if (b.id === "measureBtn") { hideFly(); setTool("measure"); }
     else if (b.id === "magnet") { if (!S.magnet) { S.magnet = true; S.magStr = "weak"; } else if (S.magStr !== "strong") S.magStr = "strong"; else S.magnet = false; toast(S.magnet ? "Magnet: " + (S.magStr === "strong" ? "kuat (selalu snap ke OHLC)" : "lemah (snap bila dekat OHLC)") : "Magnet mati"); syncUI(); save(); }
-    else if (b.id === "zoomIn") { if (G.pw) { zoomAt(G.pw / 2, S.barW * 1.3); draw(); } }
-    else if (b.id === "zoomOut") { if (G.pw) { zoomAt(G.pw / 2, S.barW / 1.3); draw(); } }
+    else if (b.id === "zoomIn") {
+      S.boxZoom = !S.boxZoom;
+      b.setAttribute("aria-pressed", String(!!S.boxZoom));
+      if (S.boxZoom) { setTool("cursor"); toast("Mode Zoom Area: seret kotak di chart untuk memperbesar."); }
+    }
+    else if (b.id === "zoomOut") { if (G.pw) { zoomAt(G.pw / 2, S.barW / 1.35); draw(); if ($("#zoomOut")) $("#zoomOut").hidden = S.barW <= 9.5; } }
     else if (b.id === "keepBtn") { S.keep = !S.keep; syncUI(); syncDraw(true); save(); toast(S.keep ? "Stay in drawing mode is on. The tool stays selected after each drawing." : "Stay in drawing mode is off."); }
     else if (b.id === "lockDr") { var dl = S.drawings[S.sym.id] || []; if (!dl.length) { toast("Belum ada gambar di " + S.sym.label + "."); return; } var lk = dl.some(function (d) { return !d.lock; }); dl.forEach(function (d) { d.lock = lk; }); b.setAttribute("aria-pressed", String(lk)); S.sel = null; syncSel(); draw(); save(); toast(lk ? "Semua gambar dikunci." : "Kunci gambar dibuka."); }
     else if (b.id === "hideDr") { S.hideD = !S.hideD; syncUI(); draw(); }
@@ -106,7 +130,7 @@ function refreshRail() {
     if (g.id === "icons") { b.dataset.tool = "emoji"; b.title = "Ikon & Emoji"; b.setAttribute("aria-label", "Icons"); b.setAttribute("aria-pressed", String(S.tool === "emoji")); b.innerHTML = svgI("emoji"); return; }
     var c = g.id === "cur" ? (S.tool === "eraser" ? "eraser" : S.curType === "dot" ? "dotcur" : S.curType === "arrow" ? "arrowcur" : S.curType === "demo" ? "demo" : "cursor") : grpCur(g), on = g.tools.indexOf(S.tool) >= 0, tip = TN[c] + (TK[c] ? " (" + TK[c] + ")" : "") + (g.tools.length > 1 ? ". Tap the corner or press and hold for more " + g.name.toLowerCase() : "");
     b.dataset.tool = c; b.title = tip; b.setAttribute("aria-label", TN[c] + (g.tools.length > 1 ? ", group " + g.name : "")); b.setAttribute("aria-pressed", String(on));
-    var sv = b.querySelector("svg"); if (sv) sv.innerHTML = ICONS[c];
+    var sv = b.querySelector("svg"); if (sv) { sv.setAttribute("viewBox", iconVB(c)); sv.innerHTML = ICONS[c] || ""; }
   });
 }
 var dhSig = "";
@@ -199,7 +223,38 @@ cv.addEventListener("pointerdown", function (e) {
   var x = xy[0], y = xy[1]; TOL = e.pointerType === "mouse" ? 7 : 14; hideFly();
   if (e.pointerType !== "mouse") { S.cx = x; S.cy = y; }
   if (S.replay.pick && x < G.pw && y < G.mainH) { S.replay.idx = Math.max(30, Math.min(bars.length - 2, Math.round(G.fiAtX(x)))); syncUI(); draw(); return; }
+  /* Sub-pane Maximize / Remove buttons */
+  if (G.paneBtns && G.paneBtns.length) {
+    for (var pbi = 0; pbi < G.paneBtns.length; pbi++) {
+      var pb = G.paneBtns[pbi];
+      if (x >= pb.x && x <= pb.x + pb.w && y >= pb.y && y <= pb.y + pb.h) {
+        if (pb.act === "max") { S.maxPane = S.maxPane === pb.k ? null : pb.k; draw(); }
+        else if (pb.act === "rm") {
+          if (pb.k.indexOf("cmp") === 0) { S.cmpP.splice(+pb.k.slice(3), 1); buildCmp(); }
+          else if (pb.k.indexOf("x:") === 0) { xRemove(+pb.k.slice(2)); }
+          else if (pb.k === "pine") { S.pine = null; recalc(); }
+          else { S.ind[pb.k] = false; }
+          if (S.maxPane === pb.k) S.maxPane = null;
+          legendHtml = null; syncUI(); draw(); save();
+        }
+        return;
+      }
+    }
+  }
+  /* Sub-pane vertical resize divider */
+  if (G.subTops && G.subTops.length && x < G.pw && !S.maxPane) {
+    for (var sri = 0; sri < G.subTops.length; sri++) {
+      if (G.subHeights[sri] > 0 && Math.abs(y - G.subTops[sri]) <= 6) {
+        drag = { kind: "paneRes", si: sri, k: G.subs[sri], y0: y, h0: G.subHeights[sri] };
+        return;
+      }
+    }
+  }
   if (x > G.pw && y < G.ph) { drag = { kind: "yaxis", y0: y, s0: S.yScale, sx: x, sy: y, x: x, y: y }; return; }
+  if (S.boxZoom && x < G.pw && y < G.mainH) {
+    drag = { kind: "boxzoom", x0: x, y0: y, x1: x, y1: y };
+    draw(); return;
+  }
   if (S.tool === "eraser") {
     var eh = x < G.pw ? hitTest(x, y) : null;
     if (eh) { S.sel = eh.id; deleteSel(); } else { drag = { kind: "pan", x: x, y: y, sx: x, sy: y }; }
@@ -246,9 +301,14 @@ cv.addEventListener("pointermove", function (e) {
   if (S.replay.pick && p && x < G.pw && y < G.mainH) { S.replay.idx = Math.max(30, Math.min(bars.length - 2, Math.round(G.fiAtX(x)))); syncUI(); draw(); return; }
   if (drag) {
     if ((drag.kind === "move" || drag.kind === "handle") && !drag.snapped) { snap(); drag.snapped = true; }
-    if (drag.kind === "brush") { if (x < G.pw) drag.pts.push(toPt(x, y)); }
+    if (drag.kind === "boxzoom") { drag.x1 = Math.max(0, Math.min(G.pw, x)); drag.y1 = Math.max(0, Math.min(G.mainH, y)); }
+    else if (drag.kind === "brush") { if (x < G.pw) drag.pts.push(toPt(x, y)); }
     else if (drag.kind === "pan") { S.off -= (x - drag.x) / S.barW; if (S.yMan) S.yShift += (y - drag.y) / G.priceH * S.yScale; drag.x = x; drag.y = y; }
     else if (drag.kind === "yaxis") { if (Math.abs(y - drag.y0) > 2) S.yMan = true; S.yScale = Math.max(0.05, Math.min(20, drag.s0 * Math.exp((y - drag.y0) * 0.006))); }
+    else if (drag.kind === "paneRes") {
+      S.paneH = S.paneH || {};
+      S.paneH[drag.k] = Math.max(52, Math.min(G.ph - 80, drag.h0 + (drag.y0 - y)));
+    }
     else if (drag.kind === "move") {
       var d = getD(drag.id); if (d) { var dt = (G.fiAtX(x) - drag.fi0) * S.tf.s, dp = G.Pinv(y) - drag.pr0;
         d.p1 = { t: drag.orig.p1.t + dt, p: drag.orig.p1.p + dp }; if (drag.orig.p2) d.p2 = { t: drag.orig.p2.t + dt, p: drag.orig.p2.p + dp };
@@ -257,13 +317,29 @@ cv.addEventListener("pointermove", function (e) {
     } else if (drag.kind === "handle") { var d2 = getD(drag.id); if (d2) d2[drag.h] = toPt(x, y); }
   } else if (e.pointerType === "mouse") {
     var cur = S.tool === "eraser" ? "cell" : "crosshair"; TOL = 7;
-    if (x > G.pw && y < G.ph) cur = "ns-resize"; else if ((S.tool === "cursor" || S.tool === "eraser") && x < G.pw && hitTest(x, y)) cur = "pointer"; else if (S.replay.pick) cur = "cell";
+    if (G.subTops && x < G.pw && !S.maxPane && G.subTops.some(function (st, si) { return G.subHeights[si] > 0 && Math.abs(y - st) <= 6; })) cur = "ns-resize";
+    else if (G.paneBtns && G.paneBtns.some(function (pb) { return x >= pb.x && x <= pb.x + pb.w && y >= pb.y && y <= pb.y + pb.h; })) cur = "pointer";
+    else if (x > G.pw && y < G.ph) cur = "ns-resize"; else if ((S.tool === "cursor" || S.tool === "eraser") && x < G.pw && hitTest(x, y)) cur = "pointer"; else if (S.replay.pick) cur = "cell";
     cv.style.cursor = cur;
   }
   draw();
 });
 function endPtr(e) {
   var xy = pos(e);
+  if (drag && drag.kind === "boxzoom") {
+    var bx0 = Math.min(drag.x0, drag.x1), bx1 = Math.max(drag.x0, drag.x1);
+    if (bx1 - bx0 > 14 && G.pw) {
+      var fL = G.fiAtX(bx0), fR = G.fiAtX(bx1), span = Math.max(3, fR - fL);
+      S.barW = Math.max(2.5, Math.min(48, G.pw / span));
+      S.off = (fR - (G.nv - 1)) + 1;
+      if ($("#zoomOut")) $("#zoomOut").hidden = false;
+    } else if (G.pw) {
+      zoomAt(drag.x0, S.barW * 1.35);
+      if ($("#zoomOut")) $("#zoomOut").hidden = false;
+    }
+    S.boxZoom = false;
+    if ($("#zoomIn")) $("#zoomIn").setAttribute("aria-pressed", "false");
+  }
   if (drag && drag.kind === "brush") finishBrush();
   if (S.pend && S.pend.down && ptrs.size === 1) {
     var ex = xy[0], ey = xy[1];
@@ -271,7 +347,7 @@ function endPtr(e) {
     if (Math.hypot(ex - S.pend.down[0], ey - S.pend.down[1]) > 8 && ex < G.pw) { var pe = S.pend, pe2 = toPt(ex, ey); if (THREE[pe.type]) { pe.p2 = pe2; pe.down = null; } else { S.pend = null; commit(pe.type, pe.p1, pe2); } }
     else S.pend.down = null;
   }
-  if (drag && (drag.kind === "move" || drag.kind === "handle")) save();
+  if (drag && (drag.kind === "move" || drag.kind === "handle" || drag.kind === "paneRes")) save();
   clearTimeout(lpTimer); if (lpShown) { lpShown = false; ctxAt = Date.now(); }
   if (e.type === "pointerup" && e.pointerType !== "mouse" && drag && (drag.kind === "pan" || drag.kind === "yaxis") && ptrs.size === 1 && Math.hypot(xy[0] - drag.sx, xy[1] - drag.sy) < 10) {
     var nowT = Date.now();

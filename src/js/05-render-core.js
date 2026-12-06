@@ -24,7 +24,22 @@ function geom() {
   if (S.ind.rsi) subs.push("rsi"); if (S.ind.macd) subs.push("macd"); if (S.ind.stoch) subs.push("stoch"); if (S.ind.atr) subs.push("atr"); if (S.ind.adx) subs.push("adx"); S.cmpP.forEach(function (id, ci) { subs.push("cmp" + ci); });
   xPanes().forEach(function (x) { subs.push("x:" + x.u); });
   if (pineOut && !pineOut.error && !pineOut.overlay && (pineOut.plots.length || pineOut.hlines.length)) subs.push("pine");
-  var subH = subs.length ? Math.max(60, Math.min(150, ph * 0.2, ph * 0.55 / subs.length)) : 0, mainH = ph - subs.length * subH;
+  var defSubH = subs.length ? Math.max(84, Math.min(180, Math.floor(ph * 0.28), Math.floor(ph * 0.65 / subs.length))) : 0;
+  if (S.maxPane && subs.indexOf(S.maxPane) < 0) S.maxPane = null;
+  var subHeights = subs.map(function (k) {
+    if (S.maxPane) return k === S.maxPane ? Math.max(120, ph - 36) : 0;
+    var ch = S.paneH && S.paneH[k];
+    return ch ? Math.max(52, Math.min(ph - 80, ch)) : defSubH;
+  });
+  var totSub = subHeights.reduce(function (a, b) { return a + b; }, 0);
+  if (!S.maxPane && totSub > ph - 90 && totSub > 0) {
+    var sc = (ph - 90) / totSub;
+    subHeights = subHeights.map(function (h0) { return Math.max(46, Math.floor(h0 * sc)); });
+    totSub = subHeights.reduce(function (a, b) { return a + b; }, 0);
+  }
+  var mainH = Math.max(36, ph - totSub), subTops = [], curTop = mainH;
+  subHeights.forEach(function (h0) { subTops.push(curTop); curTop += h0; });
+  var subH = defSubH;
   var vis = pw / bw;
   S.off = Math.max(-(nv - 1) + vis * 0.3, Math.min(vis * 0.7, S.off));
   var X = function (fi) { return pw - (nv - 1 - fi + S.off) * bw - bw / 2; };
@@ -55,7 +70,7 @@ function geom() {
   } else S.lockR = null;
   var priceH = (S.ind.vol ? (mainH - T) * 0.82 : mainH - T - 4);
   var Y = S.invert ? function (v) { return T + (v - lo) / (hi - lo) * priceH; } : function (v) { return T + (hi - v) / (hi - lo) * priceH; };
-  G = { n: n, nv: nv, bw: bw, pw: pw, ph: ph, subs: subs, subH: subH, mainH: mainH, X: X, fiAtX: fiAtX, iL: iL, iR: iR, src: src, mode: mode, ref0: ref0, vm: vm, vOf: vOf,
+  G = { n: n, nv: nv, bw: bw, pw: pw, ph: ph, subs: subs, subH: subH, subHeights: subHeights, subTops: subTops, paneBtns: [], mainH: mainH, X: X, fiAtX: fiAtX, iL: iL, iR: iR, src: src, mode: mode, ref0: ref0, vm: vm, vOf: vOf,
     lo: lo, hi: hi, priceH: priceH, Y: Y, lineish: lineish, panes: [], tags: [] };
   G.Yp = function (p) { return Y(vm(p)); };
   G.Pinv = function (y) { var v = S.invert ? lo + (y - T) / priceH * (hi - lo) : hi - (y - T) / priceH * (hi - lo); return mode === "log" ? Math.exp(v) : mode === "pct" ? ref0 * (1 + v / 100) : v; };
@@ -83,6 +98,11 @@ function drawMain(C) {
   }
   var kk = Math.max(1, Math.ceil(96 / bw)); G.tlabels = [];
   for (i = G.iL; i <= G.iR; i++) {
+    if (S.sty.sBrk && S.tf.s < 86400 && i > 0 && Math.floor(bars[i].t / 86400) !== Math.floor(bars[i - 1].t / 86400)) {
+      var sbx = Math.round(X(i)) + 0.5;
+      ctx.save(); ctx.strokeStyle = C.acc; ctx.globalAlpha = 0.28; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(sbx, 0); ctx.lineTo(sbx, G.ph); ctx.stroke(); ctx.restore();
+    }
     if (i % kk === 0) {
       var gx = Math.round(X(i)) + 0.5;
       if (S.grid && S.sty.gv !== false) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, G.ph); ctx.stroke(); }
@@ -212,6 +232,15 @@ function drawMain(C) {
   /* last price line */
   var last = bars[G.nv - 1], lcol = last.c >= last.o ? C.up : C.down, ly = G.Yp(last.c);
   if (S.sty.lastLine !== false) { ctx.setLineDash([4, 4]); ctx.strokeStyle = lcol; ctx.beginPath(); ctx.moveTo(0, Math.round(ly) + 0.5); ctx.lineTo(pw, Math.round(ly) + 0.5); ctx.stroke(); ctx.setLineDash([]); }
+  if (S.sty.bidAsk && last) {
+    var bP = last.c * (1 - SPREAD), aP = last.c * (1 + SPREAD), yB = G.Yp(bP), yA = G.Yp(aP);
+    ctx.save(); ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = C.down; ctx.beginPath(); ctx.moveTo(0, Math.round(yB) + 0.5); ctx.lineTo(pw, Math.round(yB) + 0.5); ctx.stroke();
+    ctx.strokeStyle = C.acc; ctx.beginPath(); ctx.moveTo(0, Math.round(yA) + 0.5); ctx.lineTo(pw, Math.round(yA) + 0.5); ctx.stroke();
+    ctx.restore();
+    G.tags.push({ y: yB, text: fmt(bP, dec), bg: C.down, fg: "#ffffff" });
+    G.tags.push({ y: yA, text: fmt(aP, dec), bg: C.acc, fg: "#ffffff" });
+  }
   if (S.sty.pdc === "line") { var pdc = prevDayClose(); if (pdc != null) { var pyy = G.Yp(pdc); ctx.save(); ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.8; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(0, Math.round(pyy) + 0.5); ctx.lineTo(G.pw, Math.round(pyy) + 0.5); ctx.stroke(); ctx.restore(); G.tags.push({ y: pyy, text: fmt(pdc, dec), bg: C.muted, fg: C.bg }); } }
   if (S.sty.cd) G.tags.push({ y: ly + 17, text: cdText(), bg: lcol, fg: "#ffffff" });
   G.tags.push({ y: ly, text: S.sty.lastLabel === false ? "" : G.mode === "pct" ? ((last.c / G.ref0 - 1) * 100).toFixed(2) + "%" : fmt(last.c, dec), bg: lcol, fg: "#ffffff", last: true });

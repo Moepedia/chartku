@@ -1,47 +1,53 @@
 /* 15-tv-technicals: Technicals Speedometer Gauge, Watchlist Sorting & Color Flags, Symbol Details Card, Multi-Chart TF & Crosshair Sync */
 (function () {
   /* ---------- 1. TradingView Technicals Summary Engine ---------- */
-  function computeTechnicals() {
+  var techTab = "sum";
+  function computeTechnicals(mode) {
+    mode = mode || techTab || "sum";
     var n = bars.length;
     if (n < 30) return { buy: 0, sell: 0, neutral: 0, score: 0, label: "Neutral", col: "var(--muted)" };
     var closes = bars.map(function (b) { return b.c; });
-    var last = closes[n - 1], buy = 0, sell = 0, neutral = 0;
-    function vote(v) { if (v > 0) buy++; else if (v < 0) sell++; else neutral++; }
+    var last = closes[n - 1], mBuy = 0, mSell = 0, mNeu = 0, oBuy = 0, oSell = 0, oNeu = 0;
+    function vMA(v) { if (v > 0) mBuy++; else if (v < 0) mSell++; else mNeu++; }
+    function vOsc(v) { if (v > 0) oBuy++; else if (v < 0) oSell++; else oNeu++; }
 
     /* Moving Averages: SMA 10, 20, 50, 100, 200 + EMA 10, 20, 50 */
     [10, 20, 50, 100, 200].forEach(function (p) {
       if (n < p) return;
       var a = xsma(closes, p), v = a[n - 1];
-      if (v != null) vote(last > v * 1.0002 ? 1 : last < v * 0.9998 ? -1 : 0);
+      if (v != null) vMA(last > v * 1.0002 ? 1 : last < v * 0.9998 ? -1 : 0);
     });
     [10, 20, 50].forEach(function (p) {
       if (n < p) return;
       var a = emaOf(closes, p), v = a[n - 1];
-      if (v != null) vote(last > v * 1.0002 ? 1 : last < v * 0.9998 ? -1 : 0);
+      if (v != null) vMA(last > v * 1.0002 ? 1 : last < v * 0.9998 ? -1 : 0);
     });
 
     /* Oscillators: RSI(14), MACD, Momentum(10), Williams %R(14) */
     var rsi = xrsi(closes, 14), rv = rsi[n - 1];
-    if (rv != null) vote(rv < 35 ? 1 : rv > 65 ? -1 : 0);
+    if (rv != null) vOsc(rv < 35 ? 1 : rv > 65 ? -1 : 0);
 
     var e12 = emaOf(closes, 12), e26 = emaOf(closes, 26);
     if (e12[n - 1] != null && e26[n - 1] != null) {
       var macd = e12[n - 1] - e26[n - 1];
-      vote(macd > 0 ? 1 : macd < 0 ? -1 : 0);
+      vOsc(macd > 0 ? 1 : macd < 0 ? -1 : 0);
     }
     if (n > 10) {
       var mom = last - closes[n - 11];
-      vote(mom > 0 ? 1 : mom < 0 ? -1 : 0);
+      vOsc(mom > 0 ? 1 : mom < 0 ? -1 : 0);
     }
     var hh = Math.max.apply(null, bars.slice(-14).map(function (b) { return b.h; }));
     var ll = Math.min.apply(null, bars.slice(-14).map(function (b) { return b.l; }));
     if (hh > ll) {
       var wr = (hh - last) / (hh - ll) * -100;
-      vote(wr < -80 ? 1 : wr > -20 ? -1 : 0);
+      vOsc(wr < -80 ? 1 : wr > -20 ? -1 : 0);
     }
 
+    var buy = mode === "osc" ? oBuy : mode === "ma" ? mBuy : (oBuy + mBuy);
+    var sell = mode === "osc" ? oSell : mode === "ma" ? mSell : (oSell + mSell);
+    var neutral = mode === "osc" ? oNeu : mode === "ma" ? mNeu : (oNeu + mNeu);
     var tot = Math.max(1, buy + sell + neutral);
-    var score = (buy - sell) / tot; /* -1 .. +1 */
+    var score = (buy - sell) / tot;
     var label = "Neutral", col = "var(--muted)";
     if (score >= 0.45) { label = "Strong Buy"; col = "var(--accent)"; }
     else if (score >= 0.12) { label = "Buy"; col = "var(--up)"; }
@@ -53,7 +59,8 @@
   function gaugeHtml(t) {
     var deg = Math.max(-78, Math.min(78, Math.round(t.score * 78)));
     return "<div class='tech-card'>" +
-      "<h5><span>Technicals (" + esc(S.tf.k) + ")</span><span>" + esc(S.sym.label) + "</span></h5>" +
+      "<h5><span>Technicals (" + esc(S.tf.k) + ")</span><span>" + esc(S.sym.id) + "</span></h5>" +
+      "<div class='tech-tabs'><button type='button' data-tt='osc' aria-pressed='" + (techTab === "osc") + "'>Oscillators</button><button type='button' data-tt='sum' aria-pressed='" + (techTab === "sum") + "'>Summary</button><button type='button' data-tt='ma' aria-pressed='" + (techTab === "ma") + "'>Moving Averages</button></div>" +
       "<svg class='tech-svg' viewBox='0 0 200 112' aria-label='Technical rating " + t.label + "'>" +
       "<path d='M 20 98 A 80 80 0 0 1 52 34' fill='none' stroke='#f23645' stroke-width='9' stroke-linecap='round'/>" +
       "<path d='M 56 31 A 80 80 0 0 1 96 18' fill='none' stroke='#ff9800' stroke-width='9'/>" +
@@ -102,6 +109,10 @@
     }
   }
   window.renderTechnicalsAndDetail = renderTechnicalsAndDetail;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-tt]"); if (!b) return;
+    techTab = b.dataset.tt; renderTechnicalsAndDetail();
+  });
   setInterval(function () { if (!document.hidden && bars.length) renderTechnicalsAndDetail(); }, 3000);
   setTimeout(renderTechnicalsAndDetail, 400);
 
