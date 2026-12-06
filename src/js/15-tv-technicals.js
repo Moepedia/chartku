@@ -100,7 +100,7 @@
       var volHtml = "<div class='wld-vol'><div class='wl-range-lbl'><span>Volume</span><span>Volume rata-rata (30D)</span></div><div class='wl-range-lbl' style='color:var(--ink);font-weight:600'><span>" + fmt(b.v || 0, 0) + "</span><span>" + fmt(avgVol, 0) + "</span></div><div class='wld-vol-bar'></div></div>";
       wd.innerHTML =
         "<h4><span style='display:inline-flex;align-items:center;gap:7px;font-size:15px'>" + symIcon(S.sym.id, 22) + " " + esc(S.sym.id) + "</span><small style='color:var(--muted);font-weight:400'>" + esc(S.sym.cat) + "</small></h4>" +
-        "<div style='font-size:12px;color:var(--muted);margin-bottom:6px'>" + esc(S.sym.name) + " &middot; " + (S.sym.cat === "Metals" || S.sym.cat === "Forex" ? "FOREXCOM" : S.sym.cat.toUpperCase()) + "</div>" +
+        "<div style='font-size:12px;color:var(--muted);margin-bottom:6px'>" + esc(S.sym.name) + " &middot; " + esc(curSrc ? curSrc.toUpperCase() : (S.sym.cat === "Forex" ? "ER-API" : S.sym.cat.toUpperCase())) + "</div>" +
         "<div class='wld-top'><span class='wld-px'>" + fmt(p, d) + "<small style='font-size:11px;font-weight:500;color:var(--muted);margin-left:3px'>USD</small></span><span class='wld-chg " + cls + "'>" + (ch >= 0 ? "+" : "") + fmt(ch, d) + " " + (pc >= 0 ? "+" : "") + pc.toFixed(2) + "%</span></div>" +
         volHtml +
         "<div class='wl-range'><div class='wl-range-lbl'><span>" + fmt(b.l, d) + "</span><span>Rentang Hari</span><span>" + fmt(b.h, d) + "</span></div><div class='wl-range-bar'><span class='wl-range-dot' style='left:" + dayPct.toFixed(1) + "%'></span></div></div>" +

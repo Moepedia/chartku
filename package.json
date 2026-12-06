@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "node build.mjs && npx serve dist",
+    "dev": "node build.mjs && node dev-server.mjs",
     "test:e2e": "node build.mjs && node e2e/run.mjs",
     "test:functional": "node build.mjs && node e2e/functional.mjs",
     "test:smoke": "node build.mjs && node e2e/smoke-all.mjs",

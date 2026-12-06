@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   if (u.protocol !== "https:" || !ALLOW.has(u.hostname)) return res.status(403).json({ error: "host tidak diizinkan" });
   const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
   try {
-    const r = await fetch(u, { signal: c.signal, redirect: "error", headers: { accept: "application/json" } });
+    const r = await fetch(u, { signal: c.signal, redirect: "error", headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" } });
     const b = Buffer.from(await r.arrayBuffer());
     if (b.length > 5e6) return res.status(502).json({ error: "respons terlalu besar" });
     res.setHeader("Content-Type", r.headers.get("content-type") || "application/json");

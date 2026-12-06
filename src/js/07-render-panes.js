@@ -210,7 +210,7 @@ function draw() {
 var legendHtml = null;
 function paintReadout(i, C) {
   var b = bars[i], d = S.sym.dec, up = b.c >= b.o, cls = up ? "up" : "down", ch = b.c - b.o;
-  var exch = S.sym.cat === "Metals" || S.sym.cat === "Forex" ? "FOREX.com" : S.sym.cat === "Crypto" ? "BINANCE" : S.sym.cat === "India" ? "NSE" : "NASDAQ";
+  var exch = curSrc ? (curSrc === "binance" ? "BINANCE" : curSrc === "coinbase" ? "COINBASE" : curSrc === "kraken" ? "KRAKEN" : curSrc === "yahoo" ? "YAHOO" : curSrc === "upstox" ? "UPSTOX" : curSrc === "coingecko" ? "COINGECKO" : curSrc.toUpperCase()) : (S.sym.cat === "Forex" ? "ER-API" : "LIVE");
   $("#readout").innerHTML = "<span>O<b class=\"" + cls + "\">" + fmt(b.o, d) + "</b></span><span>H<b class=\"" + cls + "\">" + fmt(b.h, d) + "</b></span><span>L<b class=\"" + cls + "\">" + fmt(b.l, d) + "</b></span><span>C<b class=\"" + cls + "\">" + fmt(b.c, d) + "</b></span>" +
     "<span><b class=\"" + cls + "\">" + (ch >= 0 ? "+" : "") + fmt(ch, d) + " (" + (ch >= 0 ? "+" : "") + (ch / b.o * 100).toFixed(2) + "%)</b></span>" +
     (S.sty.dchg ? dayChgHtml(b, d) : "") + "<span class=\"when\">" + symIcon(S.sym.id, 18) + " " + (S.sty.ttl === "sym" ? S.sym.label : S.sym.name) + " &middot; " + S.tf.k + " &middot; " + exch + " <span class=\"tv-mkt-badge\"><span class=\"tv-dot\"></span>Live</span></span>";
