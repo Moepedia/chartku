@@ -120,7 +120,10 @@ function draw() {
   }
   ctx.font = "11px " + css("--font-mono");
   var pw = G.pw, ph = G.ph, i;
-  drawMain(C); drawDrawings(C); drawPos(C); drawSubs(C);
+  drawMain(C); drawDrawings(C); drawPos(C);
+  if (window.drawPendingOrders) window.drawPendingOrders(C);
+  if (window.drawStrategyMarkers) window.drawStrategyMarkers(C);
+  drawSubs(C);
   if (S.replay.on && S.replay.pick) {
     var pi = S.replay.idx, px = Math.round(G.X(pi)) + 0.5;
     if (px < pw) { ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = C.bg; ctx.fillRect(px, 0, pw - px, ph); ctx.restore(); }

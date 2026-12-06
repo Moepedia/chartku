@@ -1,31 +1,38 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>XAUUSD Chart</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%232962ff'/%3E%3Cpath d='M8.5 19v-5.5M14 19V9M19.5 19v-3.5' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head><body>
 <div class="shell" id="shell">
   <header class="top">
-    <button class="btn ic brand" id="menuBtn" type="button" title="Pengaturan chart" aria-label="Pengaturan chart"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 16.5v-4.5M11 16.5V6.5M16 16.5v-3'/><path d='M3.5 3.5v13h15'/></svg></button>
+    <button class="btn ic brand" id="menuBtn" type="button" title="Menu & Pengaturan chart" aria-label="Pengaturan chart"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 16.5v-4.5M11 16.5V6.5M16 16.5v-3'/><path d='M3.5 3.5v13h15'/></svg></button>
     <button class="btn sym" id="symBtn" type="button" aria-haspopup="dialog">XAU/USD</button>
     <div class="dd"><button class="btn ic" id="cmpBtn" type="button" aria-expanded="false" title="Bandingkan atau tambah simbol" aria-label="Bandingkan atau tambah simbol"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><path d='M11 7.5v7M7.5 11h7'/></svg></button><div class="pop" id="cmpPop" hidden></div></div>
+    <span class="sepv2"></span>
     <div class="group" role="group" aria-label="Timeframe" id="tfs"></div>
     <div class="dd"><button class="btn ic" id="tfBtn" type="button" aria-expanded="false" aria-haspopup="true" title="Interval" aria-label="Interval"><span id="tfCur">1D</span><svg viewBox="0 0 22 22" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg></button>
       <div class="pop" id="tfPop" hidden></div></div>
+    <span class="sepv2"></span>
     <div class="dd"><button class="btn ic" id="typeBtn" type="button" aria-expanded="false" title="Jenis chart" aria-label="Jenis chart"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 3v3M6 15v3M4 6h4v9H4zM16 4v3M16 16v3M14 7h4v9h-4z'/></svg></button>
       <div class="pop" id="typePop" hidden></div></div>
-    <div class="dd"><button class="btn ic" id="indBtn" type="button" aria-expanded="false" title="Indikator" aria-label="Indikator"><span class="fxi" aria-hidden="true">fx</span><span class="btntext">Indikator</span></button>
+    <span class="sepv2"></span>
+    <div class="dd"><button class="btn ic" id="indBtn" type="button" aria-expanded="false" title="Indikator, Metrik & Strategi" aria-label="Indikator"><span class="fxi" aria-hidden="true">fx</span><span class="btntext">Indikator</span></button>
       <div class="pop" id="indPop" hidden></div></div>
-    <button class="btn ic" id="rpBtn" type="button" aria-pressed="false" title="Replay" aria-label="Replay"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M11 6L4.5 11 11 16zM19 6l-6.5 5 6.5 5z'/></svg><span class="btntext">Replay</span></button>
-    <span class="spacer"></span>
-    <button class="btn ic" id="alBtn" type="button" title="Peringatan" aria-label="Peringatan"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 16h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v4zM9 18.5a2 2 0 0 0 4 0'/></svg><span class="btntext">Alert</span></button>
-    <div class="dd"><button class="btn ic" id="layBtn" type="button" aria-expanded="false" title="Tata letak chart" aria-label="Tata letak chart"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='7' height='16' rx='1'/><rect x='12' y='3' width='7' height='7' rx='1'/><rect x='12' y='12' width='7' height='7' rx='1'/></svg></button><div class="pop r" id="layPop" hidden></div></div>
-    <button class="btn ic" id="saveBtn" type="button" title="Simpan tata letak" aria-label="Simpan tata letak"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6.5 17h9.2a3.9 3.9 0 0 0 .5-7.77A5.5 5.5 0 0 0 5.6 8.7 4.1 4.1 0 0 0 6.5 17z'/><path d='M8.5 13.5l2 2 3.5-4'/></svg></button>
-    <button class="btn ic" id="qsBtn" type="button" title="Pencarian cepat" aria-label="Pencarian cepat"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10' cy='10' r='6'/><path d='M15 15l4 4'/></svg></button>
-    <div class="dd"><button class="btn ic" id="setBtn" type="button" aria-expanded="false" title="Pengaturan" aria-label="Pengaturan"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='3'/><path d='M11 3v2.5M11 16.5V19M3 11h2.5M16.5 11H19M5.3 5.3l1.8 1.8M14.9 14.9l1.8 1.8M5.3 16.7l1.8-1.8M14.9 7.1l1.8-1.8'/></svg></button>
-      <div class="pop r" id="setPop" hidden></div></div>
+    <div class="dd"><button class="btn ic" id="tplBtn" type="button" aria-expanded="false" title="Template indikator" aria-label="Template indikator"><svg viewBox='0 0 22 22' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.5' y='3.5' width='6.5' height='6.5' rx='1'/><rect x='12' y='3.5' width='6.5' height='6.5' rx='1'/><rect x='3.5' y='12' width='6.5' height='6.5' rx='1'/><rect x='12' y='12' width='6.5' height='6.5' rx='1'/></svg></button>
+      <div class="pop" id="tplPop" hidden></div></div>
+    <span class="sepv2"></span>
+    <button class="btn ic" id="alBtn" type="button" title="Buat Peringatan (Alt+A)" aria-label="Peringatan"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='12' r='6.5'/><path d='M11 9v3.2l2 1.5M6.5 4.5L4 6.5M15.5 4.5L18 6.5'/></svg><span class="btntext">Alert</span></button>
+    <button class="btn ic" id="rpBtn" type="button" aria-pressed="false" title="Bar Replay" aria-label="Replay"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M11 6L4.5 11 11 16zM19 6l-6.5 5 6.5 5z'/></svg><span class="btntext">Replay</span></button>
     <span class="sepv2"></span>
     <button class="btn ic" id="undoBtn" type="button" title="Urungkan (Ctrl+Z)" aria-label="Urungkan"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M8 6L4 10l4 4M4 10h9a5 5 0 0 1 0 10h-2'/></svg></button>
     <button class="btn ic" id="redoBtn" type="button" title="Ulangi (Ctrl+Shift+Z)" aria-label="Ulangi"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M14 6l4 4-4 4M18 10H9a5 5 0 0 0 0 10h2'/></svg></button>
+    <span class="spacer"></span>
+    <div class="dd"><button class="btn ic" id="layBtn" type="button" aria-expanded="false" title="Tata letak chart" aria-label="Tata letak chart"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='7' height='16' rx='1'/><rect x='12' y='3' width='7' height='7' rx='1'/><rect x='12' y='12' width='7' height='7' rx='1'/></svg></button><div class="pop r" id="layPop" hidden></div></div>
+    <button class="btn ic" id="saveBtn" type="button" title="Simpan tata letak (Ctrl+S)" aria-label="Simpan tata letak"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6.5 17h9.2a3.9 3.9 0 0 0 .5-7.77A5.5 5.5 0 0 0 5.6 8.7 4.1 4.1 0 0 0 6.5 17z'/><path d='M8.5 13.5l2 2 3.5-4'/></svg><span class="btntext" id="saveLbl">Simpan</span></button>
     <span class="sepv2"></span>
-    <button class="btn ic" id="theme" type="button" title="Ganti tema" aria-label="Ganti tema"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M17 12.5A6.5 6.5 0 1 1 9.5 5a5 5 0 0 0 7.5 7.5z'/></svg></button>
-    <button class="btn ic" id="shot" type="button" title="Unduh chart sebagai PNG" aria-label="Unduh chart sebagai PNG"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 8h3l1.5-2h7L16 8h3v9H3z'/><circle cx='11' cy='12.5' r='3'/></svg></button>
+    <button class="btn ic" id="qsBtn" type="button" title="Pencarian cepat (Ctrl+K)" aria-label="Pencarian cepat"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10' cy='10' r='6'/><path d='M15 15l4 4'/></svg></button>
+    <div class="dd"><button class="btn ic" id="setBtn" type="button" aria-expanded="false" title="Pengaturan" aria-label="Pengaturan"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='3'/><path d='M11 3v2.5M11 16.5V19M3 11h2.5M16.5 11H19M5.3 5.3l1.8 1.8M14.9 14.9l1.8 1.8M5.3 16.7l1.8-1.8M14.9 7.1l1.8-1.8'/></svg></button>
+      <div class="pop r" id="setPop" hidden></div></div>
     <button class="btn ic" id="fs" type="button" title="Layar penuh" aria-label="Layar penuh"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 8V4h4M14 4h4v4M18 14v4h-4M8 18H4v-4'/></svg></button>
+    <div class="dd"><button class="btn ic" id="shot" type="button" aria-expanded="false" title="Ambil snapshot chart" aria-label="Unduh chart sebagai PNG"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 8h3l1.5-2h7L16 8h3v9H3z'/><circle cx='11' cy='12.5' r='3'/></svg></button>
+      <div class="pop r" id="shotPop" hidden></div></div>
+    <button class="btn ic" id="theme" type="button" title="Ganti tema (Gelap/Terang)" aria-label="Ganti tema"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M17 12.5A6.5 6.5 0 1 1 9.5 5a5 5 0 0 0 7.5 7.5z'/></svg></button>
   </header>
   <div class="fly" id="fly" hidden role="menu"></div>
 
@@ -41,6 +48,11 @@
 
     <div class="chartbox">
       <div class="readout" id="readout"></div>
+      <div class="tv-bs" id="tvBs" aria-label="Quick order">
+        <button type="button" class="tv-sell" id="tvSell"><span class="tv-bs-p" id="tvBid">0.00</span><small>SELL</small></button>
+        <span class="tv-spr" id="tvSpr">0.00</span>
+        <button type="button" class="tv-buy" id="tvBuy"><span class="tv-bs-p" id="tvAsk">0.00</span><small>BUY</small></button>
+      </div>
       <div class="legendwrap"><span id="chips" class="legend"></span><span id="legend" class="legend"></span></div>
       <div class="rp" id="rp" hidden>
         <strong>Replay</strong><span id="rpInfo"></span>
@@ -53,6 +65,15 @@
       </div>
       <div class="cwrap" id="wrap">
         <canvas id="cv" tabindex="0" aria-label="Price chart. Drag to pan, scroll or pinch to zoom, double-click or double-tap a drawing, indicator or candle to open its settings."></canvas>
+        <button type="button" class="axis-plus" id="axisPlus" hidden title="Tambah alert atau order pada harga ini" aria-label="Tambah alert atau order">+</button>
+        <div class="tv-nav" id="tvNav" aria-label="Navigasi chart">
+          <button type="button" data-nav="out" title="Perkecil (-)">&minus;</button>
+          <button type="button" data-nav="in" title="Perbesar (+)">+</button>
+          <button type="button" data-nav="left" title="Geser kiri">&lsaquo;</button>
+          <button type="button" data-nav="right" title="Geser kanan">&rsaquo;</button>
+          <button type="button" data-nav="reset" title="Reset tampilan (Alt+R)">&#8634;</button>
+        </div>
+        <div class="favbar" id="favbar" hidden aria-label="Alat gambar favorit"></div>
         <div class="selbar" id="selbar" hidden></div>
         <div class="dhint" id="dhint" hidden></div>
         <div class="ctxm" id="ctxm" hidden></div>
@@ -70,8 +91,15 @@
         </div>
         <textarea id="pineCode" spellcheck="false" aria-label="Pine Script source"></textarea>
       </div>
-      <div class="rangebar" id="rangeBar" role="group" aria-label="Rentang tanggal"><button type="button" data-r="1D">1D</button><button type="button" data-r="5D">5D</button><button type="button" data-r="1M">1M</button><button type="button" data-r="3M">3M</button><button type="button" data-r="6M">6M</button><button type="button" data-r="YTD">YTD</button><button type="button" data-r="1Y">1Y</button><button type="button" data-r="5Y">5Y</button><button type="button" data-r="ALL">All</button></div>
-      <div class="rbar" id="rbar"><button type="button" id="resetView" title="Reset tampilan chart (Alt+R)">Reset</button><button type="button" id="goLatest" hidden>Ke bar terbaru &rsaquo;</button><div class="dd"><button id="gotoBtn" type="button" aria-expanded="false" title="Ke tanggal tertentu" aria-label="Ke tanggal tertentu"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.5' y='5' width='15' height='14' rx='2'/><path d='M3.5 9.5h15M7.5 3v4M14.5 3v4'/></svg></button><div class="pop" id="gotoPop" hidden><div class="row" style="padding:6px 8px 2px"><label for="gotoDate" style="padding:0">Tanggal</label></div><div style="padding:0 8px 6px"><input type="date" id="gotoDate"></div><button class="opt" id="gotoGo" type="button">Ke tanggal ini</button></div></div><span class="feedB" id="feedB"><span class="dot" aria-hidden="true"></span><span id="feedTxtB">…</span></span><span class="spacer"></span><div class="group" role="group" aria-label="Skala harga" id="scales"><button type="button" data-s="auto">Auto</button><button type="button" data-s="log">Log</button><button type="button" data-s="pct">%</button><button type="button" data-x="inv" title="Invert scale" aria-pressed="false">Inv</button><button type="button" data-x="lock" title="Lock price scale" aria-label="Lock price scale" aria-pressed="false"><svg viewBox="0 0 22 22" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="12" height="9" rx="1.5"/><path d="M8 10V7a3 3 0 0 1 6 0v3"/></svg></button></div><span id="tzClock"></span></div>
+      <div class="bdrawer" id="bdrawer" hidden>
+        <div class="bd-res" id="bdRes" title="Seret untuk mengubah tinggi panel"></div>
+        <div class="bd-pane" id="bd-strat" hidden></div>
+        <div class="bd-pane" id="bd-trade" hidden></div>
+      </div>
+      <div class="tv-bbar" id="tvBbar">
+        <div class="rangebar" id="rangeBar" role="group" aria-label="Rentang tanggal"><button type="button" data-r="1D">1D</button><button type="button" data-r="5D">5D</button><button type="button" data-r="1M">1M</button><button type="button" data-r="3M">3M</button><button type="button" data-r="6M">6M</button><button type="button" data-r="YTD">YTD</button><button type="button" data-r="1Y">1Y</button><button type="button" data-r="5Y">5Y</button><button type="button" data-r="ALL">All</button></div>
+        <div class="rbar" id="rbar"><div class="dd"><button id="gotoBtn" type="button" aria-expanded="false" title="Ke tanggal tertentu" aria-label="Ke tanggal tertentu"><svg viewBox='0 0 22 22' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.5' y='5' width='15' height='14' rx='2'/><path d='M3.5 9.5h15M7.5 3v4M14.5 3v4'/></svg></button><div class="pop" id="gotoPop" hidden><div class="row" style="padding:6px 8px 2px"><label for="gotoDate" style="padding:0">Tanggal</label></div><div style="padding:0 8px 6px"><input type="date" id="gotoDate"></div><button class="opt" id="gotoGo" type="button">Ke tanggal ini</button></div></div><button type="button" id="resetView" title="Reset tampilan chart (Alt+R)">Reset</button><button type="button" id="goLatest" hidden>Ke bar terbaru &rsaquo;</button><span class="feedB" id="feedB"><span class="dot" aria-hidden="true"></span><span id="feedTxtB">…</span></span><span class="spacer"></span><span id="tzClock"></span><span class="sepv2"></span><div class="group" role="group" aria-label="Skala harga" id="scales"><button type="button" data-s="pct">%</button><button type="button" data-s="log">log</button><button type="button" data-s="auto">auto</button><button type="button" data-x="inv" title="Invert scale" aria-pressed="false">inv</button><button type="button" data-x="lock" title="Lock price scale" aria-label="Lock price scale" aria-pressed="false"><svg viewBox="0 0 22 22" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="12" height="9" rx="1.5"/><path d="M8 10V7a3 3 0 0 1 6 0v3"/></svg></button></div></div>
+      </div>
       <div class="foot"><span id="hint">Seret untuk menggeser, gulir untuk zoom. Klik kanan untuk aksi chart.</span><span id="footSrc">Data pasar dari sumber publik gratis, mungkin tertunda. Bukan nasihat investasi.</span></div>
     </div>
 
@@ -79,8 +107,10 @@
       <section class="card">
         <div class="side-hd"><strong id="sideTitle">Daftar Pantau</strong><button class="btn ic" id="sideClose" type="button" title="Tutup panel" aria-label="Tutup panel"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 6l10 10M16 6L6 16'/></svg></button></div>
         <div class="pane" id="p-watch" role="tabpanel">
-          <div class="phead"><small style="color:var(--muted)">Daftar simbol</small><button class="btn" id="wlAdd" type="button">+ Tambah</button></div>
+          <div class="phead"><small style="color:var(--muted)">Daftar simbol</small><div style="display:flex;gap:4px;align-items:center"><select id="wlFlagF" aria-label="Filter bendera" style="background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 4px;font-size:11px"><option value="">Semua</option><option value="red">Merah</option><option value="blue">Biru</option><option value="green">Hijau</option><option value="orange">Oranye</option></select><button class="btn" id="wlAdd" type="button">+ Tambah</button></div></div>
+          <div class="wl-cols" id="wlCols"><button type="button" data-ws="label">Simbol</button><button type="button" data-ws="p" class="r">Last</button><button type="button" data-ws="pc" class="r">Chg%</button></div>
           <ul class="wl" id="wl"></ul>
+          <div class="wl-detail" id="wlDetail"></div>
         </div>
         <div class="pane" id="p-alerts" role="tabpanel" hidden>
           <div class="phead">Peringatan harga <small id="alSym"></small></div>
@@ -105,6 +135,7 @@
         </div>
         <div class="pane" id="p-info" role="tabpanel" hidden>
           <div class="phead">Simbol <small id="infoSym"></small></div>
+          <div id="techGaugeWrap"></div>
           <dl class="kv" id="info"></dl>
           <div class="phead">Referensi emas <small>Kalkulasi live</small></div>
           <dl class="kv" id="ref"></dl>
@@ -121,19 +152,25 @@
       <button type="button" data-tab="data" title="Data window" aria-label="Data window" aria-pressed="false"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='4' y='4' width='14' height='14' rx='2'/><path d='M4 9h14M9 9v9'/></svg></button>
       <button type="button" data-tab="screen" title="Screeners" aria-label="Screeners" aria-pressed="false"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 5h16l-6 7v6l-4-2v-4z'/></svg></button>
       <button type="button" data-tab="events" title="Calendars" aria-label="Calendars" aria-pressed="false"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.5' y='5' width='15' height='14' rx='2'/><path d='M3.5 9.5h15M7.5 3v4M14.5 3v4'/></svg></button>
+      <span class="spacer"></span>
+      <button type="button" id="helpKeysBtn" title="Pintasan keyboard (?)" aria-label="Pintasan keyboard"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><path d='M8.8 8.8a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 1.8-2.2 3.2'/><circle cx='11' cy='15.6' r='.5' fill='currentColor'/></svg></button>
     </nav>
   </div>
 
   <footer class="tabsrow" id="tabsrow">
     <button type="button" id="pineBtn" aria-pressed="false" title="Editor Pine Script"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M8 6l-5 5 5 5M14 6l5 5-5 5'/></svg>Pine Editor</button>
+    <button type="button" id="stratBtn" aria-pressed="false" title="Strategy Tester"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 16l4-5 3.5 3L18 6'/><path d='M4 19h14'/></svg>Strategy Tester</button>
     <button type="button" id="rpBtnB" aria-pressed="false" title="Replay trading"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M11 6L4.5 11 11 16zM19 6l-6.5 5 6.5 5z'/></svg>Replay Trading</button>
-    <button type="button" id="tradeBtnB" title="Panel trading"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 17l5-6 3 3 6-8'/><path d='M14 6h4v4'/></svg>Trading Panel</button>
+    <button type="button" id="tradeBtnB" aria-pressed="false" title="Panel trading"><svg viewBox='0 0 22 22' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 17l5-6 3 3 6-8'/><path d='M14 6h4v4'/></svg>Trading Panel</button>
+    <span class="spacer"></span>
+    <span class="tv-brand-foot">ChartKu Supercharts</span>
   </footer>
 </div>
 
 <div class="modal" id="srch" hidden role="dialog" aria-modal="true" aria-label="Symbol search">
   <div class="box">
     <div class="hd"><input id="sq" type="text" autocomplete="off" placeholder="Cari simbol atau nama" aria-label="Search symbol"><small id="sMode">Simbol</small></div>
+    <div class="srch-tabs" id="srchTabs" role="tablist"></div>
     <ul id="sl"></ul>
   </div>
 </div>

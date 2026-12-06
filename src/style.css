@@ -434,3 +434,121 @@ body.embed .work, body.embed .work.panel-closed { grid-template-columns:40px min
 #dwBody { padding:4px 14px 12px; } #dwBody > div { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:12.5px; } #dwBody dt { color:var(--muted); } #dwBody dd { margin:0; font-family:var(--font-mono); text-align:right; }
 
 .idh { color:var(--muted); font-size:10.5px; letter-spacing:.06em; padding:10px 10px 4px; } .idstar { border:0; background:transparent; color:var(--muted); width:30px; height:34px; font-size:16px; border-radius:6px; flex:none; } .idstar[aria-pressed="true"] { color:#f5a623; } .idstar:hover { background:var(--hover); }
+
+/* ===== TradingView Supercharts Complete UI ===== */
+/* Unified single-row bottom bar */
+.tv-bbar { display:flex; align-items:center; justify-content:space-between; gap:4px; height:36px; padding:0 6px; background:var(--panel); border-top:1px solid var(--line); flex:none; overflow-x:auto; scrollbar-width:none; }
+.tv-bbar::-webkit-scrollbar { display:none; }
+.tv-bbar .rangebar { border-top:0; padding:0; background:transparent; flex:none; }
+.tv-bbar .rbar { padding:0; background:transparent; flex:1 1 auto; min-width:0; }
+.tv-brand-foot { font-size:11px; color:var(--muted); padding:0 10px; align-self:center; letter-spacing:.02em; }
+@media (max-width:640px) {
+  .tv-bbar { height:auto; flex-wrap:wrap; padding:2px 4px; }
+  .tv-brand-foot { display:none; }
+}
+
+/* Floating Buy / Sell quick-order pill (TradingView top-left) */
+.tv-bs { position:absolute; top:38px; left:10px; z-index:5; display:inline-flex; align-items:center; gap:4px; pointer-events:auto; }
+.tv-bs.off { display:none !important; }
+.tv-sell, .tv-buy { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:68px; padding:2px 8px; border-radius:4px; border:1px solid transparent; background:var(--panel); font-family:var(--font-mono); font-variant-numeric:tabular-nums; line-height:1.15; transition:background .12s, color .12s; }
+.tv-sell { border-color:var(--down); color:var(--down); }
+.tv-sell:hover { background:var(--down); color:#fff; }
+.tv-buy { border-color:var(--accent); color:var(--accent); }
+.tv-buy:hover { background:var(--accent); color:#fff; }
+.tv-bs-p { font-size:11.5px; font-weight:700; }
+.tv-bs small { font-size:9px; font-weight:700; letter-spacing:.05em; opacity:.85; }
+.tv-spr { font-family:var(--font-mono); font-size:10.5px; color:var(--muted); padding:0 3px; font-variant-numeric:tabular-nums; }
+.chartbox.has-bs .legendwrap { top:74px; }
+@media (max-width:640px) {
+  .tv-bs { position:static; padding:2px 8px 4px; }
+  .chartbox.has-bs .legendwrap { top:auto; }
+}
+
+/* Floating chart navigation controls (bottom-center on hover) */
+.tv-nav { position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:6; display:inline-flex; align-items:center; gap:2px; padding:3px; background:color-mix(in srgb, var(--pop) 92%, transparent); border:1px solid var(--line); border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,.32); opacity:0; pointer-events:none; transition:opacity .18s ease; }
+.cwrap:hover .tv-nav, .tv-nav:focus-within { opacity:1; pointer-events:auto; }
+.tv-nav button { width:26px; height:26px; border:0; background:transparent; color:var(--ink); border-radius:4px; font-size:15px; line-height:1; display:grid; place-items:center; }
+.tv-nav button:hover { background:var(--hover); color:var(--accent); }
+@media (max-width:640px) { .tv-nav { display:none; } }
+
+/* Right price axis '+' quick-action button */
+.axis-plus { position:absolute; right:71px; z-index:7; width:20px; height:20px; border-radius:4px; border:1px solid var(--line); background:var(--tag); color:var(--tag-ink); font-size:14px; font-weight:700; line-height:1; display:grid; place-items:center; transform:translateY(-50%); box-shadow:0 2px 8px rgba(0,0,0,.35); }
+.axis-plus:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+/* Floating favorite drawing tools bar */
+.favbar { position:absolute; top:12px; right:84px; z-index:8; display:inline-flex; align-items:center; gap:2px; padding:3px 5px; background:var(--pop); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+.favbar .fav-drag { cursor:grab; color:var(--muted); padding:0 4px; font-size:12px; user-select:none; }
+.favbar button { width:30px; height:30px; border:0; background:transparent; color:var(--muted); border-radius:4px; display:grid; place-items:center; }
+.favbar button:hover { background:var(--hover); color:var(--ink); }
+.favbar button[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); }
+.favbar svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Bottom expandable drawer (Strategy Tester & Trading Panel) */
+.bdrawer { display:flex; flex-direction:column; height:260px; min-height:140px; max-height:62vh; border-top:1px solid var(--line); background:var(--panel); flex:none; position:relative; }
+.bd-res { height:5px; cursor:ns-resize; background:transparent; position:absolute; top:-3px; left:0; right:0; z-index:5; }
+.bd-res:hover { background:var(--accent); opacity:.6; }
+.bd-pane { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.bd-hd { display:flex; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--line); flex:none; flex-wrap:wrap; }
+.bd-hd strong { font-size:13px; }
+.bd-hd select, .bd-hd input { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:3px 7px; font-size:12px; color:var(--ink); }
+.bd-tabs { display:inline-flex; gap:2px; }
+.bd-tabs button { border:0; background:transparent; color:var(--muted); font-size:12px; font-weight:600; padding:4px 10px; border-radius:4px; }
+.bd-tabs button:hover { color:var(--ink); background:var(--hover); }
+.bd-tabs button[aria-pressed="true"] { color:var(--accent); background:var(--accent-soft); }
+.bd-body { flex:1; min-height:0; overflow:auto; padding:10px 14px; }
+.st-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-bottom:10px; }
+.st-kpi { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+.st-kpi small { display:block; color:var(--muted); font-size:11px; margin-bottom:2px; }
+.st-kpi b { font-family:var(--font-mono); font-size:14px; font-variant-numeric:tabular-nums; }
+.st-eq { width:100%; height:110px; display:block; background:var(--bg); border:1px solid var(--line); border-radius:6px; }
+.tv-tbl { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+.tv-tbl th { text-align:left; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); }
+.tv-tbl td { padding:6px 8px; border-bottom:1px solid var(--grid); font-family:var(--font-mono); }
+.tv-tbl th.r, .tv-tbl td.r { text-align:right; }
+.tv-tbl tbody tr:hover { background:var(--hover); }
+.tp-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:12px; font-family:var(--font-mono); }
+.tp-bar span { color:var(--muted); } .tp-bar b { color:var(--ink); margin-left:4px; }
+.tp-order-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--line); margin-bottom:8px; }
+.tp-order-row select, .tp-order-row input { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:5px 7px; font-size:12px; width:96px; font-family:var(--font-mono); }
+
+/* Symbol Search category tabs */
+.srch-tabs { display:flex; gap:4px; padding:6px 12px; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
+.srch-tabs::-webkit-scrollbar { display:none; }
+.srch-tabs button { border:0; background:transparent; color:var(--muted); padding:4px 10px; border-radius:14px; font-size:12px; font-weight:600; white-space:nowrap; }
+.srch-tabs button:hover { color:var(--ink); background:var(--hover); }
+.srch-tabs button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+
+/* Watchlist columns, flags, and split symbol details */
+.wl-cols { display:grid; grid-template-columns:minmax(0,1fr) 68px 60px 28px; padding:4px 12px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); }
+.wl-cols button { border:0; background:transparent; color:var(--muted); text-align:left; padding:2px 0; font-size:11px; font-weight:600; }
+.wl-cols button.r { text-align:right; }
+.wl-cols button:hover { color:var(--ink); }
+.wl-flag { width:8px; height:8px; border-radius:2px; border:1px solid var(--line); background:transparent; padding:0; margin-right:2px; flex:none; cursor:pointer; }
+.wl-flag[data-fl="red"] { background:#f23645; border-color:#f23645; }
+.wl-flag[data-fl="blue"] { background:#2962ff; border-color:#2962ff; }
+.wl-flag[data-fl="green"] { background:#089981; border-color:#089981; }
+.wl-flag[data-fl="orange"] { background:#ff9800; border-color:#ff9800; }
+.wl-detail { border-top:2px solid var(--line); padding:10px 14px 12px; margin-top:8px; }
+.wl-detail h4 { margin:0 0 6px; font-size:13px; display:flex; align-items:center; justify-content:space-between; }
+.wl-range { margin:8px 0; }
+.wl-range-lbl { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-family:var(--font-mono); margin-bottom:3px; }
+.wl-range-bar { height:4px; border-radius:2px; background:var(--line); position:relative; }
+.wl-range-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); position:absolute; top:-2px; transform:translateX(-50%); }
+
+/* TradingView Technicals Speedometer Gauge */
+.tech-card { padding:8px 14px 12px; border-bottom:1px solid var(--line); }
+.tech-card h5 { margin:0 0 4px; font-size:12px; color:var(--muted); font-weight:600; display:flex; justify-content:space-between; }
+.tech-svg { width:100%; max-width:210px; display:block; margin:0 auto; }
+.tech-rating { text-align:center; font-size:14px; font-weight:700; margin-top:-4px; }
+.tech-counts { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; text-align:center; margin-top:8px; font-size:11px; }
+.tech-counts div { background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:4px; }
+.tech-counts b { display:block; font-family:var(--font-mono); font-size:13px; }
+
+/* Quick Search / Command Palette & Keyboard Shortcuts */
+.cmdbox { width:min(580px, 100%); }
+.cmd-item { display:flex !important; align-items:center; justify-content:space-between; gap:10px; }
+.cmd-tag { font-size:10px; font-family:var(--font-mono); text-transform:uppercase; padding:2px 6px; border-radius:4px; background:var(--grid); color:var(--muted); }
+.ksgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px 18px; padding:12px 16px; max-height:65vh; overflow:auto; }
+.ksrow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--grid); font-size:12.5px; }
+.ksrow kbd { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:2px 6px; font:11px var(--font-mono); color:var(--ink); }
+
